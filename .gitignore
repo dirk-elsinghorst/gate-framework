@@ -1,0 +1,18 @@
+# Python bytecode and build artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Python virtual environments
+.venv/
+venv/
+env/
+
+# Sphinx documentation output
+_build/
+.doctrees/
+
+# Editor swap files
+*.swp
