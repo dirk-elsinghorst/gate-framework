@@ -4,12 +4,6 @@ All notable changes to this project will be documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
-
-## [v1.1.0] - TBD
-### Added
-- Placeholder for future revisions.
-
-## [v1.0.0] - 2026-01-06
+## [v1.0.0] - 2026-01-08
 ### Added
 - Initial public release of the GATE Framework specifications.

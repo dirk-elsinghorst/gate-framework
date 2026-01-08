@@ -20,8 +20,6 @@ Responsibility for system behavior, risk management, compliance obligations, dep
 
 Where human override or exception mechanisms are used, responsibility for the resulting outcomes is explicitly assumed by the authorizing human operator.
 
-##
-
 ## 1\. System Architecture
 
 The framework treats software development as a game of convergence toward a **Nash Equilibrium**, where the produced code satisfies the "Test Contract," "Engineering Standards," and "Environmental Stability."
@@ -50,55 +48,145 @@ Before execution, the environment is initialized with:
 Metadata must be machine-readable to allow the next agent to act without re-analyzing the entire history.
 
 | **Field** | **Requirement** | **Description** |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | \[GATE-STATE\] | **Mandatory** | The unique identifier for the outcome (e.g., \[GATE-2-PASSED\]). |
-| --- | --- | --- |
 | author-agent | **Mandatory** | The agent that generated the logic (Architect/Developer). |
-| --- | --- | --- |
 | signer-agent | **Mandatory** | The agent that validated and committed the work (Critic/Runner). |
-| --- | --- | --- |
 | next-action | **Mandatory** | Explicit instruction for the next agent in the loop. |
-| --- | --- | --- |
 | evidence | **Mandatory** | High-Fidelity Proof (AC-Maps, Logs, or Stack Traces). |
-| --- | --- | --- |
 
 ### 2.2 Operational Workflow & Commit Registry
 
-We utilize **Conventional Commits** (test/feat/fix) to categorize work, while the \[GATE-STATE\] defines the governance status.
+We utilize **Conventional Commits** (test/feat/fix/chore) to categorize the content of the change (Requirements vs. Code vs. Maintenance), while the \[GATE-STATE\] defines the governance status within the workflow.
+
+```{mermaid}
+stateDiagram-v2
+    direction TB
+
+    %% Actors / Agents notes
+    note "Agent: Architect (Constraint Designer)" as N1
+    note "Agent: Critic (Strategic Auditor)" as N2
+    note "Agent: Developer (Minimalist Implementer)" as N3
+    note "Agent: Runner (Environmental Validator)" as N4
+
+    [*] --> Step1_Formulation: Start
+
+    state "Step 1: Contractual Formulation (Architect)" as Step1_Formulation {
+        state "Draft/Refine Test Harness" as Draft
+        state "[CONTRACT-COMPLETE]" as Commit_Contract
+        Draft --> Commit_Contract
+    }
+
+    Step1_Formulation --> Step2_Gate1: Submit for Audit
+
+    state "Step 2: Gate 1 - Tactical Review (Critic)" as Step2_Gate1 {
+        state "Audit Requirements vs Tests" as Audit1
+        
+        state if_gate1 <<choice>>
+        Audit1 --> if_gate1
+        
+        if_gate1 --> Reject1: Failure
+        if_gate1 --> Pass1: Success
+        
+        state "[GATE-1-REJECTED]<br/>(Loop 1: Gap Analysis)" as Reject1
+        state "[GATE-1-PASSED]<br/>(100% AC Mapping)" as Pass1
+    }
+
+    Reject1 --> Step1_Formulation: Return to Architect
+    Pass1 --> Step3_Implementation
+
+    state "Step 3: Minimalist Implementation (Developer)" as Step3_Implementation {
+        state "Write Code / Check SOP" as Code
+        
+        state if_arb <<choice>>
+        Code --> if_arb
+        
+        if_arb --> Arbitration: SOP Violation Found in Tests
+        if_arb --> Complete: Tests Passing
+        
+        state "[ARBITRATION-REQUESTED]<br/>(Loop 2: Contract Invalid)" as Arbitration
+        state "[IMPLEMENTATION-COMPLETE]<br/>(Ready for Review)" as Complete
+    }
+
+    Arbitration --> Step1_Formulation: Return to Architect<br/>(Refactor Tests)
+    Complete --> Step4_Gate2: Submit for Code Review
+
+    state "Step 4: Gate 2 - Implementation Review (Critic)" as Step4_Gate2 {
+        state "Static Analysis (SOP) & Security" as Audit2
+        state "Mutation Testing" as MutationCheck
+
+        state if_gate2a <<choice>>
+
+        Audit2 --> if_gate2a
+
+        if_gate2a --> Reject2_Code : Linter/SOP Failed
+        if_gate2a --> MutationCheck : Linter Passed
+        
+        state if_gate2b <<choice>>
+        MutationCheck --> if_gate2b
+
+        if_gate2b --> Reject2_Tests: Weak Tests
+        if_gate2b --> Pass2: Success
+        
+        state "[GATE-2-REJECTED]<br/>(Loop 3: SOP/Linter/Sec Logs)" as Reject2_Code
+        state "[GATE-2-REJECTED]<br/>(Loop 4: Mutation Score Low)" as Reject2_Tests
+        state "[GATE-2-PASSED]<br/>(Mutation Score Verified)" as Pass2
+    }
+
+    Reject2_Code --> Step3_Implementation: Return to Developer
+    Reject2_Tests --> Step1_Formulation: Return to Architect (Harden Tests)
+    Pass2 --> Step5_Gate3
+
+    state "Step 5: Gate 3 - Integration Gate (Runner)" as Step5_Gate3 {
+        state "Sandbox Execution" as Run
+        
+        state if_gate3 <<choice>>
+        Run --> if_gate3
+        
+        if_gate3 --> Reject3: Failure
+        if_gate3 --> Pass3: Success
+        
+        state "[GATE-3-REJECTED]<br/>(Loop 5: Runtime Stack Trace)" as Reject3
+        state "[GATE-3-PASSED]<br/>(Merge Ready)" as Pass3
+    }
+
+    Reject3 --> Step3_Implementation: Return to Developer
+    Pass3 --> [*]: Merge to Main
+```
 
 **Step 1: Contractual Formulation (Architect)**
 
-- **Initial Commit:** test: \[CONTRACT-INITIALIZED\]
-  - _Next:_ Critic to audit Gate 1 | _Evidence:_ Initial Test-Harness drafted.
-- **Refactor Commit:** test: \[CONTRACT-UPDATED\]
-  - _Next:_ Critic to audit Gate 1 | _Evidence:_ Diff of Contract changes and reason for rejection.
+- **Initial/Updated Commit:** test: \[CONTRACT-COMPLETE\]
+  - _Next:_ Critic to audit Gate 1 | _Evidence:_ Test-Harness drafted.
 
 **Step 2: Gate 1 - Tactical Review (Critic)**
 
 - **Success:** test: \[GATE-1-PASSED\]
   - _Next:_ Developer to begin Step 3 | _Evidence:_ 100% AC-to-Test mapping confirmed.
-- **Failure (Loop 1):** test: \[GATE-1-REJECTED\]
+- **Failure (Loop 1 - Tests Incomplete):** test: \[GATE-1-REJECTED\]
   - _Next:_ Architect to refactor Step 1 | _Evidence:_ Gap Analysis (e.g., "Requirement AC-4 missing").
 
 **Step 3: Minimalist Implementation (Developer)**
 
-- **Initial Success:** feat: \[IMPLEMENTATION-COMPLETE\]
+- **Initial/Updated Commit:** feat: \[IMPLEMENTATION-COMPLETE\]
   - _Next:_ Critic to audit Gate 2 | _Evidence:_ Minimal logic passes all Step 2 tests.
-- **Arbitration Claim (Loop 2):** fix: \[ARBITRATION-REQUESTED\]
+- **Arbitration Claim (Loop 2 - Contract Invalid):** fix: \[ARBITRATION-REQUESTED\]
   - _Next:_ Architect to refactor Step 1 | _Evidence:_ Proof that the Test Contract violates the SOP.
 
 **Step 4: Gate 2 - Implementation Review (Critic)**
 
 - **Success:** feat: \[GATE-2-PASSED\]
-  - _Next:_ Runner to execute Gate 3 | _Evidence:_ Static Analysis / Mutation Score.
-- **Failure (Loop 3):** fix: \[GATE-2-REJECTED\]
-  - _Next:_ Developer to refactor Step 3 | _Evidence:_ Linter/Security Logs.
+  - _Next:_ Runner to execute Gate 3 | _Evidence:_ SOP/Static Analysis passed & Mutation Score verified.
+- **Failure (Loop 3 - Code Quality):** fix: \[GATE-2-REJECTED\]
+  - _Next:_ Developer to refactor Step 3 | _Evidence:_: SOP Violations, Linter errors or Security Logs.
+- **Failure (Loop 4 - Weak Tests):** fix: \[GATE-2-REJECTED\]
+  - _Next:_ Architect to harden Step 1 | _Evidence:_: Low Mutation Score (Tests passed but failed to catch mutants).
 
 **Step 5: Gate 3 - Integration Gate (Runner)**
 
 - **Success:** chore: \[GATE-3-PASSED\]
   - _Next:_ Merge | _Evidence:_ Sandbox execution successful.
-- **Failure (Loop 4):** fix: \[GATE-3-REJECTED\]
+- **Failure (Loop 5 - Runtime Error):** fix: \[GATE-3-REJECTED\]
   - _Next:_ Developer to fix Step 3 | _Evidence:_ Runtime Stack Trace.
 
 ### 2.3 Human-Agent Parity & Identity Governance
@@ -123,7 +211,7 @@ In the event of a deadlock (e.g., infinite refinement loops) or critical urgency
 
 ### I. Symbolic Integrity via Recursive Updates
 
-If the Premise (the tests) changes via a \[CONTRACT-UPDATED\] commit, any existing Conclusion (the code) is rendered logically void. The workflow must cycle back through Gate 1 to re-verify the contract.
+Whenever the Architect publishes a new `test: [CONTRACT-COMPLETE]` commit (superseding the prior contract), any existing Conclusion (the code) is rendered logically void. The workflow must cycle back through Gate 1 to re-verify the contract.
 
 ### II. Symbolic Logic as the Source of Truth
 
@@ -149,34 +237,23 @@ The "Signer" (Critic/Runner) is the only agent authorized to commit \[GATE-PASSE
 ## 4\. Enterprise Impact Analysis
 
 | **Feature** | **Traditional Human Coding** | **Standard Agentic AI** | **GATE Framework** |
-| --- | --- | --- | --- |
+| :--- | :--- | :--- | :--- |
 | **Identity** | Human Only | "AI Assistant" (Opaque) | **Git-Based Role Attribution** |
-| --- | --- | --- | --- |
 | **Cost of Error** | High (Production Fix) | Extreme (Hidden Bugs) | **Near-Zero (Pre-Production Contained)** |
-| --- | --- | --- | --- |
 | **Logic Foundation** | Tribal Knowledge | Probabilistic / Fuzzy | **Symbolic / Contract-Verified** |
-| --- | --- | --- | --- |
 | **Hallucination Risk** | Human Error | High (Confident Error) | **Minimal (Self-Correcting)** |
-| --- | --- | --- | --- |
 | **Compliance** | Training-dependent | Random / None | **Contract-Enforced** |
-| --- | --- | --- | --- |
 | **Evidence** | "Trust me" | Chat History | **Logs / Mutation / AC-Maps** |
-| --- | --- | --- | --- |
 
 ## 5\. Implementation Strategy Matrix
 
 | **Component** | **Status** | **Purpose** |
-| --- | --- | --- |
+| :--- | :--- | :--- |
 | **Architect/Dev/Critic** | **Mandatory** | The fundamental adversarial triad. |
-| --- | --- | --- |
 | **Engineering SOP** | **Mandatory** | Aligns AI behavior with institutional standards. |
-| --- | --- | --- |
 | **The Runner (Sandbox)** | **Recommended** | Verifies logic holds in a real OS/Network environment. |
-| --- | --- | --- |
 | **Active RAG** | **Recommended** | Provides the "Memory" of existing code and Jira history. |
-| --- | --- | --- |
 | **Mutation Testing** | **Optional** | A stress test in Step 4 to ensure the Test-Harness is robust. |
-| --- | --- | --- |
 
 ## 6\. Summary
 

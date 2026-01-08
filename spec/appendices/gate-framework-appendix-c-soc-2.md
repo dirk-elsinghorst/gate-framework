@@ -1,7 +1,7 @@
 # Appendix C: SOC 2 Trust Services Mapping
 
 ## 1. Scope & Applicability
-This appendix maps GATE v3.4 to the **AICPA Trust Services Criteria (TSC)** for Security and Availability. It is relevant for SaaS providers undergoing SOC 2 Type I or Type II audits.
+This appendix maps the **GATE Framework** to the **AICPA Trust Services Criteria (TSC)** for Security and Availability. It is relevant for SaaS providers undergoing SOC 2 Type I or Type II audits.
 
 ## 2. Interpretation Boundary
 GATE generates the **audit trail** required for SOC 2. It does not replace the need for organizational controls (e.g., employee background checks, workstation security).
@@ -20,7 +20,7 @@ GATE generates the **audit trail** required for SOC 2. It does not replace the n
 
 * **Change Tickets:** The `next-action` metadata field serves as the "Ticket Status," linking the code change to the authorization workflow.
 * **Audit Trail:** The sequential chain of commits creates an unbroken narrative for the auditor using the mandatory **[GATE-STATE]** identifiers:
-    * `test: [CONTRACT-INITIALIZED]` (Requirement Fixed)
+    * `test: [CONTRACT-COMPLETE]` (Requirement Fixed)
     * `test: [GATE-1-PASSED]` (Design Authorized)
     * `feat: [IMPLEMENTATION-COMPLETE]` (Code Submitted)
     * `feat: [GATE-2-PASSED]` (Code Authorized)

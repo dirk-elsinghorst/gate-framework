@@ -11,8 +11,12 @@ venv/
 env/
 
 # Sphinx documentation output
-_build/
-.doctrees/
+docs/_build/
+docs/.doctrees/
+docs/spec/
+docs/CHANGELOG.md
+docs/LICENSE
+docs/AUTHORS
 
 # Editor swap files
 *.swp

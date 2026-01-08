@@ -1,7 +1,7 @@
 # Appendix B: ISO 27001 / Secure SDLC Mapping
 
 ## 1. Scope & Applicability
-This appendix demonstrates how GATE v3.4 supports an organization’s **Information Security Management System (ISMS)**, specifically addressing controls related to secure development (A.14.2) and operations security (A.12).
+This appendix demonstrates how the **GATE Framework** supports an organization’s **Information Security Management System (ISMS)**, specifically addressing controls related to secure development (A.14.2) and operations security (A.12).
 
 ## 2. Interpretation Boundary
 GATE provides **technical verification controls**. It does not constitute an ISO 27001 certification. Organizations must still maintain ISMS policies, risk assessments, and physical security controls independent of this framework. This appendix addresses technical development controls only and does not assess organizational risk treatment decisions.

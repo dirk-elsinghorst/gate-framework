@@ -1,7 +1,7 @@
 # Appendix A: SDLC Governance Mapping
 
 ## 1. Scope & Applicability
-This appendix maps the **GATE Framework v3.4** workflow to standard Software Development Life Cycle (SDLC) phases. It is intended for Engineering Leadership (CTO/VP) and Internal Audit teams to validate that the adversarial agentic workflow satisfies corporate engineering standards.
+This appendix maps the **GATE Framework** workflow to standard Software Development Life Cycle (SDLC) phases. It is intended for Engineering Leadership (CTO/VP) and Internal Audit teams to validate that the adversarial agentic workflow satisfies corporate engineering standards.
 
 ## 2. Interpretation Boundary
 GATE enforces SDLC discipline through **Role-Based Adversarial Verification**. While it automates the mechanics of governance, it does not replace the requirement for a valid **Engineering SOP** (Standard Operating Procedure) to define *what* standards are enforced.
@@ -20,7 +20,7 @@ GATE enforces SDLC discipline through **Role-Based Adversarial Verification**. W
 ## 4. Operational Evidence References
 *(Note: These artifacts are defined in the GATE Governance & Evidence Specification)*
 
-* **Contract Integrity:** `test: [CONTRACT-INITIALIZED]` commits prove requirements were formalized before code existed.
+* **Contract Integrity:** `test: [CONTRACT-COMPLETE]` commits prove requirements were formalized before code existed.
 * **Review Evidence:** `[GATE-STATE]` transitions in metadata prove checks were performed, not bypassed.
 
 ## 5. Residual Risks

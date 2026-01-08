@@ -21,8 +21,8 @@ The canonical specifications are located in [`/spec`](spec/). All interpretation
 ## Document Layering
 The framework is intentionally structured into three layers, as defined in the `/spec` materials:
 1. **Layer 1 — Core Specification:** Normative definition of the architecture and adversarial workflow.
-2. **Layer 2 — Governance Mapping Appendices:** Interpretive documents that map GATE mechanisms to external oversight frameworks.
-3. **Layer 3 — Governance & Evidence Specification:** Normative rules for the evidence artifacts that substantiate governance claims.
+2. **Layer 2 — Governance & Evidence Specification:** Normative rules for the evidence artifacts that substantiate governance claims.
+3. **Layer 3 — Governance Mapping Appendices:** Interpretive documents that map GATE mechanisms to external oversight frameworks.
 
 Refer to the authoritative documents in `/spec` for the formal descriptions and current status of each layer. This README provides orientation only and does not redefine any layer.
 

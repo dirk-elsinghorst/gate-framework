@@ -1,0 +1,47 @@
+name: Deploy Specs to Pages
+
+on:
+  push:
+    tags:
+      - 'v*'  # Triggers on tags like v1.0.0
+    branches:
+      - main  # Optional: also build on main push
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  deploy-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # IMPORTANT: Fetch all history/tags for versioning
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install Dependencies
+        run: pip install -r requirements.txt
+
+      - name: Build All Versions
+        run: |
+          # sphinx-multiversion automatically runs conf.py for each tag,
+          # triggering the copy logic we just added.
+          sphinx-multiversion docs/ public/
+          
+          # Create redirect to 'main' (or the latest version)
+          echo '<meta http-equiv="refresh" content="0; url=./main/index.html">' > public/index.html
+          
+      - name: Upload Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public/
+
+      - name: Deploy to GitHub Pages
+        uses: actions/deploy-pages@v4

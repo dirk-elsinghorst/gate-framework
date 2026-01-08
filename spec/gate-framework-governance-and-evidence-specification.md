@@ -2,10 +2,10 @@
 **Status:** Normative / Authoritative
 
 ## 1. Purpose & Scope
-This specification defines the **Operational Evidence Layer (Layer 3)** of the GATE Framework. It establishes the schema, generation rules, and integrity requirements for all artifacts produced during the execution of the GATE workflow.
+This specification defines the **Operational Evidence Layer (Layer 2)** of the GATE Framework. It establishes the schema, generation rules, and integrity requirements for all artifacts produced during the execution of the GATE workflow.
 
 ### 1.1 Goal
-The purpose of this document is to ensure that every governance claim made in the **Governance Mapping Appendices (Layer 2)** is supported by a machine-verifiable, immutable artifact in the **Sandbox Runtime Environment**.
+The purpose of this document is to ensure that every governance claim made in the **Governance Mapping Appendices (Layer 3)** is supported by a machine-verifiable, immutable artifact in the **Sandbox Runtime Environment**.
 
 ### 1.2 Applicability
 This specification applies to:
@@ -47,7 +47,7 @@ Evidence is only valid if it is generated in the correct sequence. "Orphaned" ev
 ### 3.2 Invalidation Rules (The "Reset" Logic)
 To maintain **Symbolic Integrity**, specific actions invalidate prior evidence:
 
-* **Contract Updates:** If the Architect pushes a `test: [CONTRACT-UPDATED]` commit, all downstream evidence (Gate 2 SOP Report, Gate 3 Sandbox Logs) associated with the *previous* contract is immediately **VOID**.
+* **Contract Updates:** Whenever the Architect publishes a new `test: [CONTRACT-COMPLETE]` commit (superseding the prior contract), all downstream evidence (Gate 2 SOP Report, Gate 3 Sandbox Logs) associated with the *previous* contract is immediately **VOID**.
 * **SOP Changes:** If the underlying Engineering SOP is modified:
     * **Active Branches:** Are explicitly **INVALIDATED** and must re-run the loop against the new SOP.
     * **Merged History:** Remains valid (Immutable) but constitutes a "Legacy Compliance State" until touched again.
@@ -94,11 +94,11 @@ Systems ingesting GATE evidence must label overrides distinctively:
 ---
 
 ## 6. Relationship to Governance Mapping Appendices
-This specification is the **Source of Truth** for the claims made in Layer 2.
+This specification is the **Source of Truth** for the claims made in Layer 3.
 
 * **Appendix A (SDLC):** Relies on **Section 2 (Taxonomy)** to prove that "Design Reviews" actually happened (via `[GATE-1-PASSED]` evidence).
 * **Appendix B (ISO 27001):** Relies on **Section 4.2 (Signing Authority)** to prove "Segregation of Duties" (A.6.1.2).
 * **Appendix C (SOC 2):** Relies on **Section 4.1 (Immutability)** to prove "Detection of Unauthorized Changes" (CC7.1).
 * **Appendix D (EU AI Act):** Relies on **Section 5 (Human Oversight)** to prove compliance with Article 14.
 
-*No governance claim in Layer 2 is valid unless supported by an artifact defined in this Layer 3 specification.*
+*No governance claim in Layer 3 is valid unless supported by an artifact defined in this Layer 2 specification.*
