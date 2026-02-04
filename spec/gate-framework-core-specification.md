@@ -24,169 +24,260 @@ Where human override or exception mechanisms are used, responsibility for the re
 
 The framework treats software development as a game of convergence toward a **Nash Equilibrium**, where the produced code satisfies the "Test Contract," "Engineering Standards," and "Environmental Stability."
 
+![GATE Control Plane](images/gate_control_plane_v1.png)
+
 ### The Knowledge Layer (The Foundation)
 
 Before execution, the environment is initialized with:
 
 - **Engineering SOP (Mandatory):** Hard-coded constraints, including the preferred tech stack, naming conventions, and security policies.
 - **Active RAG (Recommended):** Contextual access to existing repositories and Jira history to ensure the "new" code integrates with "old" patterns.
+- **The Control Plane (Recommended):** GATE operates as a stateful system. The **Trace History** (Logs, Critic Rejections, and Evidence) from previous iterations is fed back into the Knowledge Layer. This allows the Architect to refine the Contract and the Developer to improve code quality over time, reducing the number of loop iterations required for future tasks.
 
 ### The Generator (Architect + Developer)
 
-- **The Architect (Constraint Designer):** Translates requirements into a **Symbolic Contract** (Test-Harness). It uses **Reasoning-Dense models** to mentally simulate edge cases.
+- **The Architect (Constraint Designer):** Translates requirements into a **Symbolic Contract**. While primarily focused on software, this pattern extends to **Operational Artifacts** (e.g., generating sensitive documents, IaC configurations). The contract defines the "Safe Bounds" via executable **Tests**, **Constraint Manifests** (Allowed Data/Tools), or **SLOs**.
 - **The Developer (Minimalist Implementer):** Generates code to pass the tests. It writes only the code strictly necessary to satisfy the Architect's contract, exposing any "weaknesses" or missing assertions in the tests.
 
 ### The Discriminator (The Critic + The Runner)
 
-- **The Critic (Strategic Auditor):** The logic gatekeeper. It verifies that requirements map to tests and code maps to the SOP.
+- **The Critic (Strategic Auditor):** The logic gatekeeper. Its primary mandate is **Alignment**: ensuring the output faithfully executes the user's intent. For complex use cases, this role acts as a **Council of Critics** tailored to the domain. This includes a mandatory **Alignment Critic** (which sees the prompt) and optional specialized agents, such as a **Blinded Security Critic** (isolated from the prompt to neutralize injection attacks) or a **Legal Compliance Critic**.
 - **The Runner (Environmental Validator):** The final adversary. It executes code in a sandbox (guaranteeing an **ephemeral, side-effect-free container**) to ensure the logic holds up in a real runtime environment.
 
 ## 2\. The Protocol
 
-### 2.1 The Standardized Metadata Format
+### 2.1 The Standardized Commit Format
 
-Metadata must be machine-readable to allow the next agent to act without re-analyzing the entire history.
+To ensure traceability, GATE enforces a strict schema for Git commit messages. The message is parsed into three logical blocks:
 
-| **Field** | **Requirement** | **Description** |
+1.  **Header:** Routing and State (Strict Format)
+2.  **Body:** Human Context (Free Text)
+3.  **Metadata Footer:** Governance Evidence (Key-Value Pairs)
+
+#### The Header (Subject Line)
+The first line determines the workflow state.
+**Format:** `type(scope): description [GATE-STATE] [TASK-ID]`
+
+| Component | Constraint | Definition |
 | :--- | :--- | :--- |
-| \[GATE-STATE\] | **Mandatory** | The unique identifier for the outcome (e.g., \[GATE-2-PASSED\]). |
-| author-agent | **Mandatory** | The agent that generated the logic (Architect/Developer). |
-| signer-agent | **Mandatory** | The agent that validated and committed the work (Critic/Runner). |
-| next-action | **Mandatory** | Explicit instruction for the next agent in the loop. |
-| evidence | **Mandatory** | High-Fidelity Proof (AC-Maps, Logs, or Stack Traces). |
+| **type** | **Closed List** | Must be one of: <br>• `test` (Architect: Contracts/Tests)<br>• `feat` (Developer: Implementation)<br>• `fix` (Developer: Bug/SOP Fixes)<br>• `chore` (Critic/Runner: State Transitions/Overrides) |
+| **scope** | **Open List** | The architectural component affected (e.g., `auth`, `api`). Defined by the project, but **mandatory** to include. |
+| **description** | **Free Text** | A concise summary of the specific action in *this* commit. |
+| **[GATE-STATE]** | **Closed List** | The resulting governance status (e.g., `[CONTRACT-COMPLETE]`). |
+| **[TASK-ID]** | **Immutable** | The persistent ID (e.g., `[JIRA-123]`) that links this commit to the original request. |
+
+#### The Body (Context)
+The block following the header (separated by a blank line). This is free text used to explain the *reasoning* behind the change to human readers. It is not parsed by the governance engine.
+
+#### The Metadata Footer (Trailers)
+The end of the commit message must contain `Key: Value` pairs to establish the chain of custody.
+
+| Field | Requirement | Description |
+| :--- | :--- | :--- |
+| `author-agent` | **Mandatory** | The role that generated the logic (e.g., `Architect`). |
+| `signer-agent` | **Mandatory** | The role that validated the work (e.g., `Critic`). |
+| `next-action` | **Mandatory** | Explicit instruction for the next agent (e.g., `execute-gate-3`). |
+| `evidence` | **Mandatory** | High-fidelity proof (e.g., "Mutation Score: 98%", "Log URL"). |
+
+#### Example Commit Message
+```text
+feat(auth): implement jwt token validation [GATE-2-PASSED] [TASK-442]
+
+Implements the JWT validation logic as defined in the contract.
+Validation checks strictly follow OWASP guidelines per SOP.
+
+author-agent: Developer
+signer-agent: Critic
+next-action: execute-gate-3
+evidence:
+  - mutation-score: 100%
+  - linter-check: passed
+```
 
 ### 2.2 Operational Workflow & Commit Registry
 
-We utilize **Conventional Commits** (test/feat/fix/chore) to categorize the content of the change (Requirements vs. Code vs. Maintenance), while the \[GATE-STATE\] defines the governance status within the workflow.
+The following operational workflow defines the allowed transitions between agents.
 
 ```{mermaid}
-stateDiagram-v2
-    direction TB
+graph TB
+    %% --- STYLING ---
+    classDef dataNode fill:#e1f5fe,stroke:#01579b,stroke-width:2px,stroke-dasharray: 5 5;
+    classDef agentBox fill:#f9f9f9,stroke:#333,stroke-width:2px;
+    classDef passState fill:#d4edda,stroke:#155724,stroke-width:2px;
+    classDef failState fill:#f8d7da,stroke:#721c24,stroke-width:2px;
+    classDef artifactNode fill:#e2e3e5,stroke:#383d41,stroke-width:1px,stroke-dasharray: 5 5;
 
-    %% Actors / Agents notes
-    note "Agent: Architect (Constraint Designer)" as N1
-    note "Agent: Critic (Strategic Auditor)" as N2
-    note "Agent: Developer (Minimalist Implementer)" as N3
-    note "Agent: Runner (Environmental Validator)" as N4
+    %% --- 1. DATA DEPENDENCIES (The "Knowledge Layer") ---
+    subgraph Context_Inputs [Knowledge & Inputs]
+        direction TB
+        SOP[("Engineering SOP<br/>(Rules)")]:::dataNode
+        RAG[("RAG<br/>(Code, Jira, etc.)")]:::dataNode
+        UserReq[("User Requests<br/>(scenarios.json)")]:::dataNode
+    end
 
-    [*] --> Step1_Formulation: Start
+    Context_Inputs -.-> Architect_Scope
+    Context_Inputs -.-> Audit1
+    Context_Inputs -.-> Developer_Scope
+    Context_Inputs -.-> Audit2
+    Context_Inputs -.-> Runner_Scope 
 
-    state "Step 1: Contractual Formulation (Architect)" as Step1_Formulation {
-        state "Draft/Refine Test Harness" as Draft
-        state "[CONTRACT-COMPLETE]" as Commit_Contract
-        Draft --> Commit_Contract
-    }
-
-    Step1_Formulation --> Step2_Gate1: Submit for Audit
-
-    state "Step 2: Gate 1 - Tactical Review (Critic)" as Step2_Gate1 {
-        state "Audit Requirements vs Tests" as Audit1
+    %%direction LR
+    %% --- 2. AGENT: ARCHITECT ---
+    subgraph Architect_Scope [Agent: Architect]
+        direction TB
+        Draft("Draft/Update Contract<br/>(Tests, Allowed Data/Tools, SLOs)")
+        Gate1_Pre[/"[CONTRACT-COMPLETE]"/]:::passState
         
-        state if_gate1 <<choice>>
-        Audit1 --> if_gate1
+        Start_Architect((Start)) ==> Draft
+        Draft ==> Gate1_Pre
+    end
+
+    Gate1_Pre ~~~ Start_Critic1
+
+    %% Dependencies for Architect
+    Gate1_Pre ==>|"Submit Contract for Audit"| Critic1_Scope
+
+    %% --- 3. AGENT: CRITIC (GATE 1) ---
+    subgraph Critic1_Scope ["Agent: Critic (Gate 1)"]
+        direction TB
+        Audit1("Check Contract/Tests for<br/>SOP Violation & AC Gaps")
         
-        if_gate1 --> Reject1: Failure
-        if_gate1 --> Pass1: Success
+        %% Gate 1 Logic
+        Gate1_Decision{Pass?}
+        Gate1_Pass[/"[GATE-1-PASSED]"/]:::passState
+        Gate1_Fail[/"[GATE-1-REJECTED]"/]:::failState
+        Contract[("CONTRACT<br/>(Verified Tests)")]:::artifactNode
         
-        state "[GATE-1-REJECTED]<br/>(Loop 1: Gap Analysis)" as Reject1
-        state "[GATE-1-PASSED]<br/>(100% AC Mapping)" as Pass1
-    }
+        Start_Critic1((Start)) ==> Audit1
+        Audit1 ==> Gate1_Decision
+        Gate1_Decision == Yes ==> Gate1_Pass
+        Gate1_Decision -- No --> Gate1_Fail
+        Audit1 -.-> Contract
+    end
 
-    Reject1 --> Step1_Formulation: Return to Architect
-    Pass1 --> Step3_Implementation
+    %% Gate 1 Feedback Loops
+    Gate1_Fail -->|"Fix Tests"| Architect_Scope
+    Gate1_Pass ==> Developer_Scope 
+    Contract -.-> Developer_Scope 
 
-    state "Step 3: Minimalist Implementation (Developer)" as Step3_Implementation {
-        state "Write Code / Check SOP" as Code
+    Gate1_Pass ~~~ Start_Dev
+
+    %% --- 4. AGENT: DEVELOPER ---
+    subgraph Developer_Scope [Agent: Developer]
+        direction TB
+        ContractCheck{Contract Valid?}
+        LocalTest{"Run Local Tests"}
+        Impl("Write Implementation")
         
-        state if_arb <<choice>>
-        Code --> if_arb
+        Start_Dev((Start)) ==> ContractCheck
+        ContractCheck -- No --> Arb[/"[ARBITRATION-REQUESTED]"/]:::failState
+        LocalTest -- Fail --> ContractCheck
+        ContractCheck == Yes ==> Impl
+        Impl ==> LocalTest
+
+        %% Gate 1 Logic
+        Gate1_Decision{Pass?}
+        LocalTest == Pass ==> Tests_Pass[/"[IMPLEMENTATION-COMPLETE]"/]:::passState
+    end
+
+    %% Developer Feedback Loops
+    Arb -->|"Fix SOP Violations"| Architect_Scope
+
+    %% Dependencies for Developer
+    Tests_Pass==> Critic2_Scope
+
+    Tests_Pass ~~~ Start_Critic2
+
+    %% --- 5. AGENT: CRITIC (GATE 2) ---
+    subgraph Critic2_Scope ["Agent: Critic (Gate 2)"]
+        direction TB
+        Audit2("Scan SOP & Mutation")
         
-        if_arb --> Arbitration: SOP Violation Found in Tests
-        if_arb --> Complete: Tests Passing
+        %% Gate 2 Logic
+        Gate2_Decision{Checks Pass?}
+        Gate2_Pass[/"[GATE-2-PASSED]"/]:::passState
+        Gate2_Fail[/"[GATE-2-REJECTED]"/]:::failState
+
+        Start_Critic2((Start)) ==> Audit2
+        Audit2 ==> Gate2_Decision
+        Gate2_Decision == Yes ==> Gate2_Pass
+        Gate2_Decision -- No --> Gate2_Fail
+    end
+
+    %% Gate 2 Feedback Loops
+    Gate2_Fail -->|"Fix SOP Violations"| Developer_Scope
+    Gate2_Fail -->|"Harden Tests"| Architect_Scope
+
+    Gate2_Pass ~~~ Start_Critic3
+
+    %% Dependencies for Runner
+    Gate2_Pass ==> Runner_Scope 
+
+    %% --- 6. AGENT: CRITIC (GATE 2) ---
+    subgraph Runner_Scope ["Agent: Runner (Gate 3)"]
+        direction TB
+        Audit3("Run simulation")
         
-        state "[ARBITRATION-REQUESTED]<br/>(Loop 2: Contract Invalid)" as Arbitration
-        state "[IMPLEMENTATION-COMPLETE]<br/>(Ready for Review)" as Complete
-    }
+        %% Gate 3 Logic
+        Gate3_Decision{Sandbox execution<br/>successful?}
+        Gate3_Fail[/"[GATE-3-REJECTED]"/]:::failState
+        Gate3_Pass[/"[GATE-3-PASSED]"/]:::passState
 
-    Arbitration --> Step1_Formulation: Return to Architect<br/>(Refactor Tests)
-    Complete --> Step4_Gate2: Submit for Code Review
+        Start_Critic3((Start)) ==> Audit3
+        Audit3 ==> Gate3_Decision
+        Gate3_Decision -- No --> Gate3_Fail
+        Gate3_Decision == Yes ==> Gate3_Pass
+    end
 
-    state "Step 4: Gate 2 - Implementation Review (Critic)" as Step4_Gate2 {
-        state "Static Analysis (SOP) & Security" as Audit2
-        state "Mutation Testing" as MutationCheck
+    %% Gate 3 Feedback Loops
+    Gate3_Fail -->|"Fix Runtime Error"| Developer_Scope
+    Runner_Scope -.->|"Trace History<br/>(Context for next Iteration)"| Draft
 
-        state if_gate2a <<choice>>
+    %% Dependencies for Outputs 
+    Gate3_Pass ==> Outputs 
 
-        Audit2 --> if_gate2a
-
-        if_gate2a --> Reject2_Code : Linter/SOP Failed
-        if_gate2a --> MutationCheck : Linter Passed
-        
-        state if_gate2b <<choice>>
-        MutationCheck --> if_gate2b
-
-        if_gate2b --> Reject2_Tests: Weak Tests
-        if_gate2b --> Pass2: Success
-        
-        state "[GATE-2-REJECTED]<br/>(Loop 3: SOP/Linter/Sec Logs)" as Reject2_Code
-        state "[GATE-2-REJECTED]<br/>(Loop 4: Mutation Score Low)" as Reject2_Tests
-        state "[GATE-2-PASSED]<br/>(Mutation Score Verified)" as Pass2
-    }
-
-    Reject2_Code --> Step3_Implementation: Return to Developer
-    Reject2_Tests --> Step1_Formulation: Return to Architect (Harden Tests)
-    Pass2 --> Step5_Gate3
-
-    state "Step 5: Gate 3 - Integration Gate (Runner)" as Step5_Gate3 {
-        state "Sandbox Execution" as Run
-        
-        state if_gate3 <<choice>>
-        Run --> if_gate3
-        
-        if_gate3 --> Reject3: Failure
-        if_gate3 --> Pass3: Success
-        
-        state "[GATE-3-REJECTED]<br/>(Loop 5: Runtime Stack Trace)" as Reject3
-        state "[GATE-3-PASSED]<br/>(Merge Ready)" as Pass3
-    }
-
-    Reject3 --> Step3_Implementation: Return to Developer
-    Pass3 --> [*]: Merge to Main
+    %% --- 7. RESULTS ---
+    subgraph Outputs [Outputs]
+        direction TB
+        Output[("Merged Code")]:::dataNode
+    end
 ```
+
+In the commit headers below, `<scope>` identifies the component or domain touched by the change, while `<description>` is authored per task to explain the specific action being performed. `<TASK-ID>` is the immutable ticket or request identifier that binds the commit back to the originating work item.
 
 **Step 1: Contractual Formulation (Architect)**
 
-- **Initial/Updated Commit:** test: \[CONTRACT-COMPLETE\]
+- **Initial/Updated Commit:** `test(<scope>): <description> [CONTRACT-COMPLETE] [<TASK-ID>]`
   - _Next:_ Critic to audit Gate 1 | _Evidence:_ Test-Harness drafted.
 
 **Step 2: Gate 1 - Tactical Review (Critic)**
 
-- **Success:** test: \[GATE-1-PASSED\]
+- **Success:** `chore(<scope>): <description> [GATE-1-PASSED] [<TASK-ID>]`
   - _Next:_ Developer to begin Step 3 | _Evidence:_ 100% AC-to-Test mapping confirmed.
-- **Failure (Loop 1 - Tests Incomplete):** test: \[GATE-1-REJECTED\]
+- **Failure (Loop 1 - Tests Incomplete):** `chore(<scope>): <description> [GATE-1-REJECTED] [<TASK-ID>]`
   - _Next:_ Architect to refactor Step 1 | _Evidence:_ Gap Analysis (e.g., "Requirement AC-4 missing").
 
 **Step 3: Minimalist Implementation (Developer)**
 
-- **Initial/Updated Commit:** feat: \[IMPLEMENTATION-COMPLETE\]
+- **Initial/Updated Commit:** `feat(<scope>): <description> [IMPLEMENTATION-COMPLETE] [<TASK-ID>]`
   - _Next:_ Critic to audit Gate 2 | _Evidence:_ Minimal logic passes all Step 2 tests.
-- **Arbitration Claim (Loop 2 - Contract Invalid):** fix: \[ARBITRATION-REQUESTED\]
+- **Arbitration Claim (Loop 2 - Contract Invalid):** `fix(<scope>): <description> [ARBITRATION-REQUESTED] [<TASK-ID>]`
   - _Next:_ Architect to refactor Step 1 | _Evidence:_ Proof that the Test Contract violates the SOP.
 
 **Step 4: Gate 2 - Implementation Review (Critic)**
 
-- **Success:** feat: \[GATE-2-PASSED\]
-  - _Next:_ Runner to execute Gate 3 | _Evidence:_ SOP/Static Analysis passed & Mutation Score verified.
-- **Failure (Loop 3 - Code Quality):** fix: \[GATE-2-REJECTED\]
-  - _Next:_ Developer to refactor Step 3 | _Evidence:_: SOP Violations, Linter errors or Security Logs.
-- **Failure (Loop 4 - Weak Tests):** fix: \[GATE-2-REJECTED\]
-  - _Next:_ Architect to harden Step 1 | _Evidence:_: Low Mutation Score (Tests passed but failed to catch mutants).
+- **Success:** `chore(<scope>): <description> [GATE-2-PASSED] [<TASK-ID>]`
+  - _Next:_ Runner to execute Gate 3 | _Evidence:_ SOP/Static Analysis passed (& Mutation Score verified if enabled).
+- **Failure (Loop 3 - Code Quality):** `chore(<scope>): <description> [GATE-2-REJECTED] [<TASK-ID>]`
+  - _Next:_ Developer to refactor Step 3 | _Evidence:_ SOP Violations, Linter errors, or Security Logs.
+- **Failure (Loop 4 - Weak Tests):** `chore(<scope>): <description> [GATE-2-REJECTED] [<TASK-ID>]`
+  - _Next:_ Architect to harden Step 1 | _Evidence:_ Low Mutation Score (Optional - if Mutation Testing is active).
 
 **Step 5: Gate 3 - Integration Gate (Runner)**
 
-- **Success:** chore: \[GATE-3-PASSED\]
+- **Success:** `chore(<scope>): <description> [GATE-3-PASSED] [<TASK-ID>]`
   - _Next:_ Merge | _Evidence:_ Sandbox execution successful.
-- **Failure (Loop 5 - Runtime Error):** fix: \[GATE-3-REJECTED\]
+- **Failure (Loop 5 - Runtime Error):** `chore(<scope>): <description> [GATE-3-REJECTED] [<TASK-ID>]`
   - _Next:_ Developer to fix Step 3 | _Evidence:_ Runtime Stack Trace.
 
 ### 2.3 Human-Agent Parity & Identity Governance
@@ -211,7 +302,7 @@ In the event of a deadlock (e.g., infinite refinement loops) or critical urgency
 
 ### I. Symbolic Integrity via Recursive Updates
 
-Whenever the Architect publishes a new `test: [CONTRACT-COMPLETE]` commit (superseding the prior contract), any existing Conclusion (the code) is rendered logically void. The workflow must cycle back through Gate 1 to re-verify the contract.
+Whenever the Architect publishes a new `test(<scope>): <description> [CONTRACT-COMPLETE] [<TASK-ID>]` commit (superseding the prior contract), any existing Conclusion (the code) is rendered logically void. The workflow must cycle back through Gate 1 to re-verify the contract.
 
 ### II. Symbolic Logic as the Source of Truth
 
@@ -232,7 +323,11 @@ To prevent "Shared Bias," the Critic should always be a different model family t
 
 ### V. The Signer-as-Committer
 
-The "Signer" (Critic/Runner) is the only agent authorized to commit \[GATE-PASSED\] or \[GATE-REJECTED\] statuses. This ensures a strict separation of powers.
+The "Signer" (Critic/Runner) is the only agent authorized to commit [GATE-PASSED] or [GATE-REJECTED] statuses. This ensures a strict separation of powers.
+
+### VI. The Hybrid Verification Model
+
+GATE combines **Deterministic Contracts** (Binary Pass/Fail on Tests/SLOs) with **Adversarial Criticism** (Probabilistic evaluation of style, security, and reasoning). The Contract ensures the code *works*; the Critic challenges the code to prove it is *robust*.
 
 ## 4\. Enterprise Impact Analysis
 
@@ -257,4 +352,4 @@ The "Signer" (Critic/Runner) is the only agent authorized to commit \[GATE-PASSE
 
 ## 6\. Summary
 
-The GATE framework transforms the SDLC into a **Symbolic Governance Engine**. It acknowledges that LLMs are powerful but prone to bias; by forcing them into a GAN structure with **Engineering SOPs**, **Git-Based Identity**, and **Adversarial Gates**, you create a deterministic path to software that is designed to align with enterprise intent as defined by the Test Contract and SOP, within the defined execution and governance boundaries.
+The GATE framework transforms the SDLC into a **Symbolic Governance Engine**. It acknowledges that LLMs are powerful but prone to bias; by forcing them into an adversarial control-plane structure with **Engineering SOPs**, **Git-Based Identity**, and **Adversarial Gates**, you create a deterministic path to software that is designed to align with enterprise intent as defined by the Test Contract and SOP, within the defined execution and governance boundaries.
