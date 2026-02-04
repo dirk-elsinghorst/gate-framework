@@ -47,7 +47,7 @@ Evidence is only valid if it is generated in the correct sequence. "Orphaned" ev
 ### 3.2 Invalidation Rules (The "Reset" Logic)
 To maintain **Symbolic Integrity**, specific actions invalidate prior evidence:
 
-* **Contract Updates:** Whenever the Architect publishes a new `test: [CONTRACT-COMPLETE]` commit (superseding the prior contract), all downstream evidence (Gate 2 SOP Report, Gate 3 Sandbox Logs) associated with the *previous* contract is immediately **VOID**.
+* **Contract Updates:** Whenever the Architect publishes a new `test(<scope>): <description> [CONTRACT-COMPLETE] [<TASK-ID>]` commit (superseding the prior contract), all downstream evidence (Gate 2 SOP Report, Gate 3 Sandbox Logs) associated with the *previous* contract is immediately **VOID**.
 * **SOP Changes:** If the underlying Engineering SOP is modified:
     * **Active Branches:** Are explicitly **INVALIDATED** and must re-run the loop against the new SOP.
     * **Merged History:** Remains valid (Immutable) but constitutes a "Legacy Compliance State" until touched again.

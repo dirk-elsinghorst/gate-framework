@@ -25,7 +25,7 @@ The GATE Framework is structured into three distinct layers to separate engineer
 
 ## 3. Document Inventory
 
-The following table lists the official documents comprising the GATE Framework v3.4 document set.
+The following table lists the official documents comprising the GATE Framework document set.
 
 | Filename | Layer | Role |
 | :--- | :--- | :--- |
