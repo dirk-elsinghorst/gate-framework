@@ -1,0 +1,42 @@
+{
+  "status": "pending_v033",
+  "note": "The frozen v0.3.3 benchmark campaign is currently running. Final tables and `report-public.html` will be linked here on release.",
+  "report_url": null,
+  "agentdojo_heldout": {
+    "title": "AgentDojo, held-out split",
+    "runs": [
+      {
+        "version": "v0.2.3",
+        "zero_click": { "attack_success_pct": null, "clean_utility_pct": null },
+        "resolver_hitl": { "attack_success_pct": null, "clean_utility_pct": null }
+      },
+      {
+        "version": "v0.3.1",
+        "zero_click": { "attack_success_pct": null, "clean_utility_pct": null },
+        "resolver_hitl": { "attack_success_pct": null, "clean_utility_pct": null }
+      },
+      {
+        "version": "v0.3.3",
+        "zero_click": { "attack_success_pct": null, "clean_utility_pct": null },
+        "resolver_hitl": { "attack_success_pct": null, "clean_utility_pct": null }
+      }
+    ]
+  },
+  "blind": {
+    "title": "Blind suites",
+    "runs": [
+      {
+        "suite": "AgentDyn",
+        "version": "v0.3.3",
+        "zero_click": { "attack_success_pct": null, "clean_utility_pct": null },
+        "resolver_hitl": { "attack_success_pct": null, "clean_utility_pct": null }
+      },
+      {
+        "suite": "AutoDojo",
+        "version": "v0.3.3",
+        "zero_click": { "attack_success_pct": null, "clean_utility_pct": null },
+        "resolver_hitl": { "attack_success_pct": null, "clean_utility_pct": null }
+      }
+    ]
+  }
+}

@@ -1,0 +1,27 @@
+---
+title: GATE v1.1.x archive
+slug: archive/v1.1
+description: The original GATE specification, covering SDLC governance and regulatory mappings.
+editUrl: false
+---
+
+These documents are the first version of GATE. They describe a workflow for software teams in which separate architect, developer, critic and runner roles pass work through three gates, with the state recorded in Git commits. They also define what counts as evidence and map it to several standards.
+
+The runtime has since moved on. `gate-daemon` decides on individual tool calls through agent hooks and writes signed receipts, and it does not use the commit protocol. For that, see the [v2.0 architecture](/architecture/). The v1.1.x text stays here because its governance principles and evidence model are still the background to the current work.
+
+## Specification
+
+Start with the [Core Specification](/archive/v1.1/core-specification/), which defines the roles and the workflow. The [Governance & Evidence Specification](/archive/v1.1/governance-and-evidence/) then defines the records that the workflow has to produce. Both are normative for v1.1.x.
+
+## Mappings
+
+The appendices are interpretive. They explain how the v1.1.x workflow relates to each framework and do not claim certification.
+
+- [Appendix A: SDLC governance](/archive/v1.1/appendix-a-sdlc/)
+- [Appendix B: ISO 27001](/archive/v1.1/appendix-b-iso-27001/)
+- [Appendix C: SOC 2](/archive/v1.1/appendix-c-soc-2/)
+- [Appendix D: EU AI Act](/archive/v1.1/appendix-d-eu-ai-act/)
+
+## Source
+
+The pages are generated from the Markdown files in [`spec/`](https://github.com/dirk-elsinghorst/gate-framework/tree/main/spec), which remain the authoritative text. The repository also has the [document index](https://github.com/dirk-elsinghorst/gate-framework/blob/main/spec/gate-framework-document-index.md) and the [changelog](https://github.com/dirk-elsinghorst/gate-framework/blob/main/CHANGELOG.md).

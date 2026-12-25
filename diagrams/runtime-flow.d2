@@ -1,0 +1,70 @@
+# gate-daemon v0.3.x: how one tool call is decided.
+# Dashed boxes are not in v0.3.2.
+direction: right
+
+classes: {
+  box: {
+    style: {bold: false; border-radius: 3; stroke-width: 1; font-size: 21}
+  }
+  mono: {
+    style: {bold: false; border-radius: 3; stroke-width: 1; font: mono; font-size: 20}
+  }
+  group: {
+    style: {border-radius: 4; stroke-width: 1; font-size: 23}
+  }
+  later: {
+    style: {bold: false; border-radius: 3; stroke-width: 1; stroke-dash: 4; font: mono; font-size: 20}
+  }
+  flow: {
+    style: {stroke-width: 2; font-size: 19; italic: false}
+  }
+}
+
+callers: "Harnesses\nand gateways" {
+  class: group
+  grid-columns: 1
+  grid-gap: 14
+  claude: Claude Code {class: box}
+  gemini: Gemini CLI {class: box}
+  mcp: agentgateway / MCP {class: box}
+  authzen: OpenID AuthZEN 1.0 {class: box}
+}
+
+daemon: gate-daemon {
+  class: group
+  grid-columns: 1
+  grid-gap: 64
+
+  wave1: "Wave 1: under 2 ms, zero API keys" {
+    class: group
+    grid-columns: 2
+    grid-gap: 14
+    rules: Policy and CEL rules {class: box; width: 360}
+    dag: 5-tier provenance DAG {class: box}
+    probes: "Probes: subprocess / plugin / HTTP" {class: box; width: 410}
+    loop: Loop Breaker {class: box}
+  }
+
+  escalation: Opt-in escalation {
+    class: group
+    grid-rows: 1
+    grid-gap: 14
+    sanitizer: "output_sanitizer\n(not in v0.3.2)" {class: later}
+    resolver: "Two-View ask_resolver\n(not in v0.3.2)" {class: later}
+    critic: "Blind Wave 2\nCritic" {class: box; width: 235}
+  }
+
+  wave1 -> escalation: if enabled {class: flow}
+}
+
+out: Result {
+  class: group
+  grid-columns: 1
+  grid-gap: 14
+  verdict: "Verdict\nALLOW / ASK /\nDENY / ESCALATE" {class: mono}
+  receipts: "Signed Ed25519\nDSSE receipts\naudit.jsonl" {class: mono}
+  otel: "Metadata-only\nOpenTelemetry\nGrafana, Aspire, Datadog,\nDynatrace, Elastic" {class: box}
+}
+
+callers -> daemon {class: flow}
+daemon -> out {class: flow}

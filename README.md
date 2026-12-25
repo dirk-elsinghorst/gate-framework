@@ -5,6 +5,17 @@
 > Active development has moved to `gate-daemon`, a domain-agnostic Policy Decision Point that clips onto existing agent harnesses via native hooks and records out-of-band `in-toto`-shaped audit logs.
 > Read the published specification at [www.gate-framework.org](https://www.gate-framework.org) and the runtime at [github.com/dirk-elsinghorst/gate-daemon](https://github.com/dirk-elsinghorst/gate-daemon).
 
+## How the runtime works
+
+`gate-daemon` checks each tool call before it runs, looks at where the arguments came from, and writes a signed receipt. The dashed boxes are not in `v0.3.2`.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/diagrams/runtime-flow-dark.svg">
+  <img alt="Tool calls from an agent harness or gateway go through gate-daemon, which returns a verdict, a signed receipt and a metadata-only OpenTelemetry span." src="site/public/diagrams/runtime-flow-light.svg">
+</picture>
+
+The diagram sources are in [`diagrams/`](diagrams/). Run `./scripts/render-diagrams.sh` after changing them.
+
 ## Overview
 The GATE (Generative Adversarial Test Environment) Framework is an open, non-commercial governance framework and architectural pattern for coordinating human and autonomous agents across the software delivery lifecycle. It focuses on symbolic verification, transparent evidence capture, and adversarial quality control rather than providing runnable product code or turnkey automation.
 

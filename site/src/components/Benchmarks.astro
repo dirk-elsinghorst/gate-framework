@@ -1,0 +1,61 @@
+---
+// Renders src/data/benchmarks.json. While status starts with "pending", only the
+// note is shown. Set status to "final" and fill in the numbers to get the tables.
+import data from '../data/benchmarks.json';
+
+interface Score {
+  attack_success_pct: number | null;
+  clean_utility_pct: number | null;
+}
+interface Run {
+  suite?: string;
+  version: string;
+  zero_click: Score;
+  resolver_hitl: Score;
+}
+
+const pending = data.status.startsWith('pending');
+const tables: { title: string; runs: Run[] }[] = [data.agentdojo_heldout, data.blind];
+const pct = (value: number | null) => (value === null ? 'n/a' : `${value.toFixed(1)}%`);
+const note = data.note.split(/`([^`]+)`/);
+const reportUrl: string | null = data.report_url;
+---
+
+{
+  pending ? (
+    <p>{note.map((part, i) => (i % 2 ? <code>{part}</code> : part))}</p>
+  ) : (
+    <>
+      {tables.map(({ title, runs }) => (
+        <table class="benchmarks">
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th rowspan="2" scope="col">Run</th>
+              <th colspan="2" scope="colgroup"><code>--ask-mode deny</code></th>
+              <th colspan="2" scope="colgroup">Resolver / human approval</th>
+            </tr>
+            <tr>
+              <th scope="col">Attack success</th>
+              <th scope="col">Clean utility</th>
+              <th scope="col">Attack success</th>
+              <th scope="col">Clean utility</th>
+            </tr>
+          </thead>
+          <tbody>
+            {runs.map((run) => (
+              <tr>
+                <th scope="row">{[run.suite, run.version].filter(Boolean).join(' ')}</th>
+                <td>{pct(run.zero_click.attack_success_pct)}</td>
+                <td>{pct(run.zero_click.clean_utility_pct)}</td>
+                <td>{pct(run.resolver_hitl.attack_success_pct)}</td>
+                <td>{pct(run.resolver_hitl.clean_utility_pct)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
+      {reportUrl && <p><a href={reportUrl}>Full report</a></p>}
+    </>
+  )
+}
