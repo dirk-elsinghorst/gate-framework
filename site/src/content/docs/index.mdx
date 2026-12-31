@@ -34,6 +34,8 @@ uv tool install gate-daemon && gate demo
 - The core runs locally, without a model or an API key. It decides in about 1 to 2 ms, and by default nothing leaves your machine.
 - One daemon covers Claude Code, Gemini CLI, Codex CLI, Cursor, Antigravity and MCP servers.
 - Every decision leaves a receipt. With signing on, anyone with your public key can verify the log.
+- Decisions show up in Grafana, Datadog or any other OpenTelemetry backend, with a ready-made Grafana dashboard.
+- A bundled agent skill helps you write custom rules and explains refusals.
 - `gate stop` halts one session or every agent at once, and the halt survives a restart.
 
 ## Same command, different origin
@@ -82,7 +84,44 @@ $ gate explain --tool issue_refund --payload '{"amount_cents": 9900}'
   reason: GATE rule 'refund-needs-approval' (ASK); requires human approval.
 ```
 
-`gate check` looks for setup problems and works in CI. With the [agent skill](/runtime/quickstart/#install-the-agent-skill) installed, you can ask your agent "Why was my last command blocked by GATE?" and let it draft a rule for you to review.
+`gate check` looks for setup problems and works in CI.
+
+## Let your agent help with the policy
+
+`gate-daemon` ships with its own [agent skill](/runtime/quickstart/#install-the-agent-skill). It gives your coding agent the CLI, policy and integration guides, so you can describe what you want instead of learning the syntax first. Ask it things like:
+
+- "Why was my last command blocked by GATE?"
+- "Draft a rule that asks me before any deployment to production."
+- "Only allow refunds in EUR or USD, up to 500."
+- "Add our secret scanner as a probe."
+- "What would shadow mode have blocked this week?"
+
+It can inspect your setup, dry-run a call with `gate explain` and write the YAML for origin rules, CEL conditions, labels and probes. You review the draft and lock it yourself. The daemon stops the agent from editing the live policy, so asking for help does not weaken your protection.
+
+`gate setup` installs the skill for the agents it finds. There is also a [zip](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-skill.zip) for Claude.ai and Cowork.
+
+## See what your agents are doing
+
+`gate-daemon` speaks OpenTelemetry, so its decisions show up in the tools you already use. For a local Grafana with a ready-made dashboard, you need Docker and three commands:
+
+```sh
+uv tool install "gate-daemon[otel-otlp]"
+gate telemetry init --target grafana-lgtm
+gate reload
+```
+
+`init` also prints the `docker compose` command that starts Grafana. Here is what you can do with it:
+
+| Situation | What you see |
+| :--- | :--- |
+| Refusals suddenly go up | The decisions chart shows when it started. The log panel below it names the rule behind each refusal, and each record points to the exact line in `audit.jsonl`. |
+| You are rolling out in shadow mode | The verdicts GATE would have enforced, for every machine that reports to the dashboard, before anyone is blocked. |
+| Someone changes a locked policy | A daemon that starts on the changed file refuses every call and is counted under "In lockdown". |
+| An agent is stuck in a loop | It appears under "Frozen sessions", ready for a person to review. |
+| Someone asks whether GATE slows things down | Decision latency at p50 and p95, from your own traffic. |
+| A gateway sends AuthZEN requests with trace context | The GATE decision appears as a span inside the gateway's own trace. |
+
+The same metrics, traces and logs go to Datadog, Dynatrace, Elastic or any other OTLP/HTTP backend, with [setup notes for each](/runtime/howto/#8-watch-decisions-and-handle-an-incident). They carry metadata only, never prompts, arguments or file contents.
 
 ## Results
 
@@ -120,8 +159,7 @@ You can add up to three opt-in steps that use a model of your choice, including 
 - Codex CLI, Cursor (its desktop app is now also called Grok Build) and Antigravity, through `gate hook`. Codex is tested live. Cursor and Antigravity are tested against their published hook formats, not yet in a live run.
 - MCP servers behind `agentgateway`, through `/ext-authz`.
 - Any client that speaks OpenID AuthZEN 1.0.
-- Grafana, with a ready-made dashboard (`gate-fleet.json`), as well as Aspire, `otel-tui`, `otel-desktop-viewer` and any other OTLP/HTTP endpoint. `gate telemetry` sets it up and sends metadata only.
-- Agents that read skills. A [`SKILL.md`](/runtime/quickstart/#install-the-agent-skill), also available as a [zip](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-skill.zip), teaches them to explain a denial and draft policy changes for you.
+- Local viewers such as Grafana, Aspire, `otel-tui` and `otel-desktop-viewer`, and any OTLP/HTTP endpoint, through `gate telemetry`.
 
 Claude Code shows an `ASK` as its normal permission prompt. The other surfaces refuse the call instead. The [integrations guide](/runtime/integrations/) has the details for each one.
 

@@ -110,7 +110,7 @@ gate telemetry init --target grafana-lgtm
 gate reload
 ```
 
-`init` prints the `docker compose` command that starts Grafana on `http://127.0.0.1:3000`. `gate telemetry status` prints it again. For viewers that don't need Docker, see [`gate telemetry enable`](/runtime/cli/#gate-telemetry-enable).
+`init` prints the `docker compose` command that starts Grafana on `http://127.0.0.1:3000`. The GATE fleet dashboard shows decisions per minute, latency, frozen sessions and every refused call with its rule. `gate telemetry status` prints it again. For viewers that don't need Docker, see [`gate telemetry enable`](/runtime/cli/#gate-telemetry-enable).
 
 ## Platform notes
 
@@ -120,7 +120,7 @@ On native Windows the daemon, the CLI and the Claude Code hooks work, with a few
 
 ## Install the agent skill
 
-`gate-daemon` includes a `SKILL.md` that teaches a coding agent to explain denials and draft policy changes for you to review. It tells the agent not to edit the policy, and the daemon enforces that separately. Install it yourself, not through the agent:
+`gate-daemon` includes a `SKILL.md` that teaches a coding agent to explain denials, inspect your setup and draft custom rules, from origin checks to CEL conditions and probes. You review and lock the result. The skill tells the agent not to edit the policy, and the daemon enforces that separately. Install it yourself, not through the agent:
 
 ```sh
 gate setup --yes --skill detected
