@@ -44,7 +44,7 @@
   --sl-text-h4: 1rem;
   --sl-line-height: 1.65;
 
-  --prose-width: 74ch;
+  --prose-width: 48rem;
 }
 
 :root[data-theme='light'],
@@ -83,10 +83,16 @@
   --sl-color-purple-high: #17433d;
 }
 
-/* Reading column. Diagrams, tables and code may run wider than prose. */
-.sl-markdown-content
-  > :is(p, ul, ol, blockquote, .sl-heading-wrapper, h2, h3, h4, .starlight-aside) {
+/* Reading column. Only diagrams run wider. */
+.sl-markdown-content > :not(.diagram) {
   max-width: var(--prose-width);
+}
+
+/* Tablets: a narrower menu leaves more room for the page. */
+@media (50rem <= width < 72rem) {
+  :root {
+    --sl-sidebar-width: 15rem;
+  }
 }
 
 /* Homepage intro. */
@@ -102,9 +108,6 @@
 :root[data-has-sidebar]:has(.diagram) {
   --sl-content-width: 62rem;
 }
-:root:has(.diagram) .sl-markdown-content > .expressive-code {
-  max-width: 48rem;
-}
 
 .sl-markdown-content .diagram {
   margin-block: 1.75rem;
@@ -112,7 +115,7 @@
 }
 .sl-markdown-content .diagram img {
   width: 100%;
-  min-width: 46rem;
+  min-width: 42rem;
   height: auto;
 }
 .sl-markdown-content .diagram figcaption {
@@ -123,6 +126,12 @@
   /* Stay put while the diagram scrolls sideways on a phone. */
   position: sticky;
   left: 0;
+}
+/* The widths at which the diagram is wider than its column. */
+@media (width < 44rem) or (50rem <= width < 59rem) {
+  .sl-markdown-content .diagram figcaption::after {
+    content: ' Scroll sideways to see all of it, or tap to open it.';
+  }
 }
 :root[data-theme='light'] .diagram-dark,
 :root:not([data-theme='light']) .diagram-light {
@@ -137,4 +146,40 @@
 }
 .sl-markdown-content table.benchmarks :is(td, th + th) {
   text-align: end;
+}
+
+/* Benchmark rows become labelled lists where the columns don't fit. */
+.benchmark-table {
+  container-type: inline-size;
+}
+@container (width < 33rem) {
+  .sl-markdown-content table.benchmarks :is(tbody, tr, th, td) {
+    display: block;
+  }
+  .sl-markdown-content table.benchmarks thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .sl-markdown-content table.benchmarks tr {
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .sl-markdown-content table.benchmarks tbody :is(th, td) {
+    margin: 0;
+    padding: 0.2rem 0;
+    border: 0;
+  }
+  .sl-markdown-content table.benchmarks td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .sl-markdown-content table.benchmarks td::before {
+    content: attr(data-label);
+    color: var(--sl-color-gray-3);
+    text-align: start;
+  }
 }

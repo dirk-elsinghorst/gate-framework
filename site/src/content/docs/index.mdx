@@ -17,7 +17,7 @@ import Diagram from '../../components/Diagram.astro';
 
 GATE is a local policy engine that sits outside the agent and checks each tool call before it runs. If a hidden instruction in an issue or web page fools the agent, GATE can still refuse the call. In blind tests it cut successful attacks from 44.8% to under 2% ([results and trade-offs](#results)).
 
-```sh
+```sh wrap
 uv tool install gate-daemon && gate demo
 ```
 
@@ -75,7 +75,7 @@ Your own rules are a few lines of YAML:
 
 `gate explain` tries a call against the policy without running it (output shortened):
 
-```text
+```text wrap
 $ gate explain --tool issue_refund --payload '{"amount_cents": 9900}'
   decision: ASK
   rule_id: refund-needs-approval
