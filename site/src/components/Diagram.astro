@@ -17,7 +17,7 @@ const [, width, height] = svg.match(/viewBox="0 0 (\d+) (\d+)"/) ?? [];
   {
     ['light', 'dark'].map((theme) => (
       <a class={`diagram-${theme}`} href={`/diagrams/${name}-${theme}.svg`}>
-        <img src={`/diagrams/${name}-${theme}.svg`} {alt} {width} {height} loading="lazy" />
+        <img src={`/diagrams/${name}-${theme}.svg`} {alt} {width} {height} />
       </a>
     ))
   }
