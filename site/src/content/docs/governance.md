@@ -4,14 +4,18 @@ description: What gate-daemon records, and how it relates to the EU AI Act, ISO/
 tableOfContents: false
 ---
 
+`gate-daemon` gives you a record of what your agents were allowed to do, what they were refused, and when a person stepped in. Each decision becomes a receipt with the time, tool, verdict and rule. Signed receipts can be verified by anyone who has the public key, without access to your systems.
+
+This makes it a metadata-only ledger for governance and human oversight. Teams can use it as runtime evidence in EU AI Act, ISO/IEC 42001 and SOC 2 work.
+
 ## Scope and responsibility
 
-`gate-daemon` keeps a metadata-only ledger of decisions and human oversight. It is not a compliance product. Installing it does not make a system conform to the EU AI Act, certify you against ISO/IEC 42001, or satisfy a SOC 2 auditor. Those outcomes depend on your organization, your system's risk classification and an assessment that this project does not perform.
-
-It also does not store business payloads. A receipt says that a call was denied, when, and by which rule. It does not contain the message the agent tried to send. If a regulation or an auditor needs that content, keep it in your own application logs, under your own retention and privacy rules, and join the two:
+Receipts say that a call was denied, when, and by which rule. They leave out the message the agent tried to send, so the log does not become another copy of your business data. If a regulation or an auditor needs that content, keep it in your own application logs, under your own retention and privacy rules, and join the two:
 
 - Receipts in `audit.jsonl` carry the `session_id`.
 - OpenTelemetry traces and logs carry a keyed hash of the session id. On the AuthZEN endpoint, an incoming W3C `traceparent` also ties the decision to the caller's `trace_id`.
+
+GATE supplies evidence, and conformity remains your organization's responsibility. Installing it does not certify a system under the EU AI Act, ISO/IEC 42001 or SOC 2. That depends on your organization, your system's risk classification and a separate assessment.
 
 If one organization runs several AI systems, an optional `system:` block in `gate.yaml` names the one this policy governs, with an `id` and optionally a `role`, `risk_tier` and `owner`. It is copied into every receipt and into the telemetry. The values are your own statement, and `gate-daemon` does not check them.
 
@@ -42,7 +46,7 @@ Claude Code shows `ASK` as its normal permission prompt. Gemini CLI, Codex, Curs
 
 `gate verify-audit audit.jsonl --public-key audit-signing.pub` checks every signature and every link in the chain. For a log written without signing, `--chain-only` checks the order and the links.
 
-## Limits worth knowing
+## Getting the most from the log
 
 A first `gate setup` turns signing on by default, but `gate init` does not. An unsigned log is hash-chained, but anyone who can write the file can rebuild the chain.
 

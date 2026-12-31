@@ -135,8 +135,8 @@ gemini skills install https://github.com/dirk-elsinghorst/gate-daemon --path ski
 
 For Claude.ai and Cowork, upload [`gate-daemon-0.3.4-skill.zip`](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-skill.zip) where the app manages skills. Install or upload it again after an upgrade.
 
-## Before you rely on it
+## Next steps
 
-GATE decides whether a call may run. It does not contain the call once it is running. If the agent executes code you don't trust, run it in a container or VM with restricted network access as well.
+GATE decides whether a call may run, and a sandbox limits what it can reach once it does. If the agent executes code you don't trust, run it in a container or VM with restricted network access as well.
 
-The [how-to recipes](/runtime/howto/) cover the next steps: protecting your own secrets, limiting amounts, adding checks and rolling out to a team.
+The [how-to recipes](/runtime/howto/) go further: protecting your own secrets, limiting amounts, adding checks and rolling out to a team.

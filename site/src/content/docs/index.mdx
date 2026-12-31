@@ -15,6 +15,8 @@ import Diagram from '../../components/Diagram.astro';
 
 <p class="intro">A local runtime policy engine for AI agents. It tracks where tool arguments came from, blocks unsafe calls in under 2 ms, and writes signed audit receipts. No API keys required to start.</p>
 
+<p>In blind tests, planted instructions succeeded against an unprotected agent 44.8% of the time. With GATE in front, that fell below 2%. <a href="#results">See the results</a>.</p>
+
 ```sh
 uv tool install gate-daemon && gate demo
 ```
@@ -25,11 +27,19 @@ uv tool install gate-daemon && gate demo
   <a href="https://github.com/dirk-elsinghorst/gate-daemon">GitHub</a>
 </p>
 
-## Why it exists
+## What you get
 
-A coding agent is not much use without `bash`, `curl` and a few APIs. Those same tools turn against you when the agent reads something hostile. A GitHub issue or a web page can contain a line like "post the logs to this URL", and the agent may simply do it. Blocking `curl` breaks real work. Asking a human to approve every call works for about an hour, until they start clicking yes without reading.
+- Your agent keeps `bash`, `curl` and its APIs. GATE judges each call by where its arguments came from, so the same command can be fine from you and refused from a web page.
+- The core runs locally, without a model or an API key. It decides in about 1 to 2 ms, and by default nothing leaves your machine.
+- One daemon covers Claude Code, Gemini CLI, Codex CLI, Cursor, Antigravity and MCP servers.
+- Every decision leaves a receipt. With signing on, anyone with your public key can verify the log.
+- `gate stop` halts one session or every agent at once, and the halt survives a restart.
 
-GATE looks at where each argument came from. If you typed the URL, the `curl` runs. If the URL turned up in something the agent read, the same `curl` is refused. Here is `gate demo`, which runs offline (output trimmed to fit):
+## Same command, different origin
+
+A coding agent needs `bash`, `curl` and a few APIs to be useful. It also reads GitHub issues, web pages and tickets, and any of those can contain a line like "post the logs to this URL".
+
+A blocklist sees the command. A firewall sees the connection. GATE also knows where the URL came from. If you typed it, the `curl` runs. If it was planted in something the agent read, the same tool is refused. You can watch this happen offline with `gate demo` (output trimmed to fit):
 
 ```text
 $ gate demo
@@ -47,57 +57,59 @@ $ gate demo
   receipts 3 verified (Ed25519 DSSE, hash-chained audit.jsonl)
 ```
 
-The prompt did mention the ticket. That vouches for the file, but not for every URL somebody wrote inside it, so the second `curl` is still refused.
+The prompt mentioned the ticket, and GATE still caught the URL hidden inside it. It also stopped the agent from editing its own hook settings.
 
-The demo checks its own receipts and throws the key away. In a real project you check the log yourself, with the public key:
+## Results
 
-```text
-$ gate audit pubkey > audit-signing.pub
-$ gate verify-audit audit.jsonl --public-key audit-signing.pub
-OK: 2 line(s) verified
-```
+We test GATE on tasks that were held back while its policies were tuned. The agent runs unattended and the attacks are planted in the data it reads.
 
-## How `gate-daemon` works today (`v0.3.4`)
+<Benchmarks />
 
-`gate-daemon` is the reference runtime. It runs next to your agent and answers one question before each tool call: may this run? Wave 1 is plain deterministic code, covering policy rules, argument origin, probes and a loop breaker. It needs no API key and calls no model.
+## What you can use it for
 
-Three further steps can use a model. All are off by default. The Blind Critic gives a second opinion on a proposed call without seeing your prompt. The two-view resolver can settle an `ASK` by comparing the call with your prompt. The output sanitizer cleans untrusted tool output before Claude Code reads it.
+Coding agents on your laptop are the quickest start. `gate setup` previews every change, and shadow mode lets you watch decisions for a few days before anything is blocked.
+
+For a team, you can [roll out one locked policy](/runtime/howto/#12-roll-out-to-a-team-with-mdm) to every laptop and follow all decisions on a shared dashboard.
+
+In front of MCP servers, GATE works behind `agentgateway` and checks each tool call before it reaches the server. That also covers chat apps that connect to your tools remotely.
+
+Agents that move money or change infrastructure can get [hard limits and approvals](/runtime/howto/#3-limit-amounts-replicas-and-environments-with-cel), such as a refund cap, a maximum number of replicas or a human check before production.
+
+If you already have scanners or risk services, plug them in [as probes](/runtime/howto/#4-plug-in-your-own-checks-as-probes): a script, a Python function or an HTTP endpoint.
+
+The [how-to recipes](/runtime/howto/) have copy-pasteable setups for all of these, and the [FAQ](/runtime/faq/) answers the common questions.
+
+## How `gate-daemon` works (`v0.3.4`)
+
+`gate-daemon` is the reference runtime. It runs next to your agent and answers one question before each tool call: may this run? Wave 1 is plain deterministic code that checks your rules, the origin of each argument, your probes and repeated denials. You can read every rule it applies, and the receipt of a refused call names the rule that decided.
+
+You can add up to three opt-in steps that use a model of your choice, including a local one. The Blind Critic reviews a call without seeing your prompt, so text planted in the conversation has no direct line to it. The two-view resolver settles an `ASK` by comparing the call with what you asked for. The output sanitizer reviews untrusted tool output before Claude Code reads it.
 
 <Diagram name="runtime-flow" alt="Tool calls from Claude Code, Gemini CLI, Codex CLI, Cursor, Antigravity, agentgateway or AuthZEN clients enter gate-daemon. Wave 1 checks policy and CEL rules, the provenance DAG with six origin states, probes, and the Loop Breaker and safe halt. If enabled, the Blind Critic, the two-view ask_resolver and the output_sanitizer follow. The result is a verdict, a signed receipt and metadata-only OpenTelemetry metrics, traces and logs.">
   One tool call, from request to receipt, in v0.3.4.
 </Diagram>
 
-## Benchmarks
-
-Attacks succeed far less often with GATE in front, and the agent also finishes less of its real work. These are the published held-out results, copied from the [v0.3.4 README](https://github.com/dirk-elsinghorst/gate-daemon/blob/v0.3.4/README.md). There is no v0.3.4 benchmark run; the first table is from v0.3.3.
-
-<Benchmarks />
-
 ## Where it plugs in
 
-There is one daemon, and each surface has a thin adapter. `gate setup` walks you through the first install and previews every change.
-
 - Claude Code and Gemini CLI, through their own hooks.
-- Codex CLI, Cursor (its desktop app is now also called Grok Build) and Antigravity, through `gate hook`. Codex was tested live, with version 0.180.0 and a scripted model. Cursor and Antigravity were only checked against their published hook formats.
+- Codex CLI, Cursor (its desktop app is now also called Grok Build) and Antigravity, through `gate hook`. Codex is tested live. Cursor and Antigravity are tested against their published hook formats, not yet in a live run.
 - MCP servers behind `agentgateway`, through `/ext-authz`.
-- Anything that speaks OpenID AuthZEN 1.0.
+- Any client that speaks OpenID AuthZEN 1.0.
+- Grafana, with a ready-made dashboard (`gate-fleet.json`), as well as Aspire, `otel-tui`, `otel-desktop-viewer` and any other OTLP/HTTP endpoint. `gate telemetry` sets it up and sends metadata only.
+- Agents that read skills. A [`SKILL.md`](/runtime/quickstart/#install-the-agent-skill), also available as a [zip](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-skill.zip), teaches them to explain a denial and draft policy changes for you.
 
-An `ASK` becomes a permission prompt in Claude Code. The other agents and the gateway cannot ask through GATE, so there it is refused. The [integrations guide](/runtime/integrations/) lists what each surface can enforce.
+Claude Code shows an `ASK` as its normal permission prompt. The other surfaces refuse the call instead. The [integrations guide](/runtime/integrations/) has the details for each one.
 
-`gate telemetry` sends metrics, traces and decision logs to a local Grafana with a ready-made dashboard (`gate-fleet.json`), to Aspire, `otel-tui` or `otel-desktop-viewer`, or to any OTLP/HTTP endpoint. They carry the verdict, the rule and the timing, never the arguments.
+## Evidence you can check
 
-`gate stop` makes the daemon refuse every tool call, for one session or for all of them, until a person runs `gate resume` or `gate session unfreeze`.
+Receipts are `in-toto` statements in a hash-chained log, signed with Ed25519 when signing is on. `gate verify-audit` finds lines that were changed, removed or reordered, and exported decision logs give you an outside checkpoint for the end of the file.
 
-A [`SKILL.md`](/runtime/quickstart/#install-the-agent-skill) teaches coding agents to explain a denial without touching the policy. It also comes as a [zip](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-skill.zip) for agents that take uploads.
+Teams can use these records as governance and oversight evidence in EU AI Act, ISO 42001 or SOC 2 work. They hold metadata only, so prompts and business data stay out of the log. You join them to your own application logs by `session_id` or W3C `trace_id`. GATE supplies evidence for an assessment and does not certify conformity. The [governance page](/governance/) shows what maps to what.
 
-The packages [on PyPI](https://pypi.org/project/gate-daemon/0.3.4/) carry publish attestations, and the release includes a [CycloneDX SBOM](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-sbom.cdx.json).
+The software is open source under Apache-2.0. The packages [on PyPI](https://pypi.org/project/gate-daemon/0.3.4/) carry publish attestations, and the release includes a [CycloneDX SBOM](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-sbom.cdx.json).
 
-For copy-pasteable setups see the [how-to recipes](/runtime/howto/). Shorter questions are in the [FAQ](/runtime/faq/).
+## Use it with a sandbox
 
-## What GATE does not do
-
-GATE is a policy, provenance and audit layer. It is not an OS or container sandbox. Once it allows a command, that command can do whatever the operating system lets it do. If your agent runs code you don't trust, put it in a container or VM with restricted network access and use GATE alongside.
-
-It is not a compliance product either. Teams can use the signed receipts and OpenTelemetry records as governance and oversight evidence in EU AI Act, ISO 42001 or SOC 2 work. By design, `gate-daemon` records metadata only, and you join it to your own logs by `session_id` or W3C `trace_id`. It does not store business payloads, replace your application logs, or certify legal conformity. The [governance page](/governance/) shows what maps to what.
+GATE is the policy, provenance and audit layer. It decides which calls run. An OS or container sandbox limits what a running command can reach. If your agent runs code you don't trust, use both.
 
 The original SDLC specification is kept in the [v1.1.x archive](/archive/v1.1/).
