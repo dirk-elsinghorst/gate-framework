@@ -1,6 +1,6 @@
 ---
 title: Quickstart
-description: Install gate-daemon, run the demo, watch it in shadow mode, then enforce.
+description: Install gate-daemon, run the demo, set it up in shadow mode, then enforce.
 sidebar:
   order: 1
 ---
@@ -20,16 +20,27 @@ The demo runs offline in a temporary directory, with no API key. It allows a `cu
 
 ```sh
 cd your-repo
-gate init
+gate setup
+```
+
+`gate setup` asks for a policy template, project or global scope, signed audit, telemetry, the agent skill and shadow or enforce mode. It previews every change and applies nothing until you confirm. Choose shadow mode for now. The daemon then makes and logs every decision but blocks nothing.
+
+Run it in your own terminal. Inside a coding agent's shell it only shows what it would do.
+
+If you prefer separate steps, or use another agent:
+
+```sh
+gate init --client codex
+gate lock
 gate up --shadow
 ```
 
-`gate init` writes a starter `gate.yaml` and merges three hooks into `.claude/settings.json`. Your other settings and hooks are left alone. For one policy across all your projects, use `gate init --global`.
+`gate init` writes a starter `gate.yaml` and merges the hooks into the agent's own settings file. Your other settings and hooks are left alone. Without `--client` it sets up Claude Code. The other names are `gemini`, `codex`, `cursor` and `antigravity`, and you can run it once for each agent you use. Codex also needs you to open `/hooks` and trust the entries. Cursor and Antigravity support has only been checked against their published hook formats, so [test it](/runtime/howto/#11-protect-several-agents-on-one-laptop) before you count on it.
 
-`gate up --shadow` starts the daemon in the background on `127.0.0.1:8000`. In shadow mode it makes every decision and logs it, but blocks nothing. Work normally for a few days. To follow decisions as they happen, run `gate trace` in another terminal.
+Work normally for a few days. To follow decisions as they happen, run `gate trace` in another terminal.
 
 :::caution
-The tool hooks fail closed. Once they are installed, Claude Code cannot run tools in that project while the daemon is stopped. That is deliberate, but it is confusing the first time. Check with `gate status`.
+The tool hooks fail closed. Once they are installed, the agent cannot run tools in that project while the daemon is stopped, even in shadow mode. That is deliberate, but it is confusing the first time. Check with `gate status`.
 :::
 
 ## Turn on enforcement
@@ -57,40 +68,75 @@ gate down && gate up
 
 The lock stores the policy's SHA-256. If the file changes afterwards, a daemon started on it denies everything until you run `gate restore` or lock the new version yourself. The [policy guide](/runtime/policy/) covers writing your own rules.
 
-## Sign the audit log
+## Day to day
 
-Signing is off until you ask for it:
+```sh
+gate status
+gate check
+gate stop --all --reason "suspicious egress"
+gate resume --reason "reviewed, false alarm"
+```
+
+`gate status` shows whether the daemon runs, in which mode, and which optional features are on. `gate check` looks for problems such as a writable policy, and exits with `1` if it finds any.
+
+`gate stop` is the emergency brake. The daemon keeps running but refuses every tool call, also after a restart, until you run `gate resume`. To stop one session, use `gate stop --session ID`, and lift that with `gate session unfreeze ID --reason "reviewed"`. A process that the agent started earlier keeps running, so stop that yourself.
+
+## Check the audit log
+
+A first `gate setup` turns signing on unless you say no. To check the log:
+
+```sh
+gate audit pubkey > audit-signing.pub
+gate verify-audit audit.jsonl --public-key audit-signing.pub
+```
+
+If you used `gate init`, signing is off. Turn it on, and set the unsigned log aside first because `gate verify-audit` rejects unsigned lines:
 
 ```sh
 gate audit enable
 mv audit.jsonl audit-unsigned.jsonl
 gate reload
-gate audit pubkey > audit-signing.pub
-gate verify-audit audit.jsonl --public-key audit-signing.pub
 ```
 
-The `mv` matters because `gate verify-audit` rejects a log that still contains unsigned lines. It also reports lines that were changed, deleted, reordered or spliced in. It cannot see lines cut from the very end of the file. If that matters to you, copy the latest line's digest somewhere else from time to time.
+The check reports lines that were changed, deleted, reordered or spliced in. It cannot see lines cut from the very end of the file. Exported decision logs close that gap, because they hold the number and digest of each line.
+
+## See it in Grafana
+
+This part is optional and needs Docker.
+
+```sh
+uv tool install "gate-daemon[otel-otlp]"
+gate telemetry init --target grafana-lgtm
+gate reload
+```
+
+`init` prints the `docker compose` command that starts Grafana on `http://127.0.0.1:3000`. `gate telemetry status` prints it again. For viewers that don't need Docker, see [`gate telemetry enable`](/runtime/cli/#gate-telemetry-enable).
 
 ## Platform notes
 
-On Linux and macOS everything works, including `gate up --install-service`, which keeps the daemon running through systemd or launchd.
+Linux and macOS are fully supported, including `gate up --install-service`, which keeps the daemon running through systemd or launchd.
 
-On native Windows the daemon, the CLI and the Claude Code hooks work, with two differences. Use `attrib +R gate.yaml .gate.lock` instead of `chmod 444`, and remember that any process running as you can clear that flag. There is also no service installer, so run `gate up` after you log in, or use WSL2. The Gemini CLI hooks are POSIX shell commands and need Git Bash or WSL2.
+On native Windows the daemon, the CLI and the Claude Code hooks work, with a few differences. Use `attrib +R gate.yaml .gate.lock` instead of `chmod 444`, and remember that any process running as you can clear that flag. There is also no service installer, so run `gate up` after you log in, or use WSL2. The Gemini CLI hooks are POSIX shell commands and need Git Bash or WSL2.
 
 ## Install the agent skill
 
-The package includes a `SKILL.md` that teaches a coding agent to explain denials and draft policy changes for you to review. It tells the agent not to edit the policy, and `gate-daemon` enforces that separately.
-
-You have to install it yourself, because GATE stops the agent from writing to `.claude/`:
+`gate-daemon` includes a `SKILL.md` that teaches a coding agent to explain denials and draft policy changes for you to review. It tells the agent not to edit the policy, and the daemon enforces that separately. Install it yourself, not through the agent:
 
 ```sh
-mkdir -p .claude/skills/gate-daemon
-curl -fsSL -o .claude/skills/gate-daemon/SKILL.md \
-  https://raw.githubusercontent.com/dirk-elsinghorst/gate-daemon/v0.3.2/skills/gate-daemon/SKILL.md
+gate setup --yes --skill detected
 ```
 
-For agents that read `.agents/skills/` instead, change the directory. The [integrations guide](/runtime/integrations/#agent-skill) shows how to copy the version bundled with your install.
+This installs the copy that matches your version for every agent it finds in your home directory. Your agent's own tools work too:
+
+```sh
+npx skills add dirk-elsinghorst/gate-daemon
+gemini skills install https://github.com/dirk-elsinghorst/gate-daemon --path skills/gate-daemon
+```
+
+For Claude.ai and Cowork, upload [`gate-daemon-0.3.4-skill.zip`](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-skill.zip) where the app manages skills. Install or upload it again after an upgrade.
 
 ## Before you rely on it
 
 GATE decides whether a call may run. It does not contain the call once it is running. If the agent executes code you don't trust, run it in a container or VM with restricted network access as well.
+
+The [how-to recipes](/runtime/howto/) cover the next steps: protecting your own secrets, limiting amounts, adding checks and rolling out to a team.

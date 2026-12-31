@@ -3,6 +3,8 @@ dist/
 .astro/
 
 # Written by scripts/sync-daemon-docs.mjs
+src/content/docs/runtime/howto.md
+src/content/docs/runtime/faq.md
 src/content/docs/runtime/cli.md
 src/content/docs/runtime/policy.md
 src/content/docs/runtime/integrations.md

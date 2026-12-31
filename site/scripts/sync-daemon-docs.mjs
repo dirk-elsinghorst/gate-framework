@@ -14,15 +14,27 @@ const outDir = new URL('src/content/docs/runtime/', site);
 
 const docs = [
   {
+    source: 'docs/HOWTO.md',
+    slug: 'howto',
+    title: 'How-To Recipes',
+    description: 'Copy-pasteable recipes: rollout, secrets, CEL limits, probes, MCP, teams, recovery.',
+  },
+  {
+    source: 'docs/FAQ.md',
+    slug: 'faq',
+    title: 'FAQ',
+    description: 'How GATE differs from a blocklist, what leaves your machine, and its limits.',
+  },
+  {
     source: 'docs/CLI.md',
     slug: 'cli',
-    title: 'CLI reference',
+    title: 'CLI Reference',
     description: 'Every gate command, flag, exit code and environment variable.',
   },
   {
     source: 'docs/POLICY.md',
     slug: 'policy',
-    title: 'Policy authoring guide',
+    title: 'Policy Guide',
     description: 'How to write, lock and roll out a gate.yaml policy.',
   },
   {
@@ -34,7 +46,7 @@ const docs = [
   {
     source: 'SPEC.md',
     slug: 'spec',
-    title: 'Technical specification',
+    title: 'Technical Spec',
     description: 'The full behavioral contract of gate-daemon.',
   },
 ];

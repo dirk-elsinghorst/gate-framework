@@ -1,5 +1,6 @@
 # GATE v2.0 architecture: one daemon, two isolated units, three gates.
-# Solid boxes ship in v0.3.x. Dashed boxes are on the v0.4.x roadmap.
+# Solid boxes run in the v0.3.4 daemon. Dashed boxes do not: Gate 1 of the
+# security unit exists as a library, everything else is v0.4.x roadmap.
 direction: down
 
 classes: {
@@ -14,9 +15,6 @@ classes: {
   }
   latergroup: {
     style: {border-radius: 4; stroke-width: 1; stroke-dash: 4; font-size: 20}
-  }
-  flow: {
-    style: {stroke-width: 2; font-size: 16; italic: false}
   }
   laterflow: {
     style: {stroke-width: 2; stroke-dash: 4; font-size: 16; italic: false}
@@ -42,13 +40,13 @@ daemon: "gate-daemon: one process, one locked gate.yaml" {
     grid-gap: 28
     style: {stroke-width: 0; fill: transparent}
 
-    security: "SecurityGateUnit (BLIND), shipped v0.3.x" {
+    security: "SecurityGateUnit (BLIND), shipped v0.3.4" {
       class: group
       direction: down
-      g1: "Gate 1: Session Contract\nclipped to gate.yaml, then frozen" {class: box}
+      g1: "Gate 1: Session Contract\nPython library, not in the live daemon" {class: later}
       g2: "Gate 2: Execution\nevery tool call, Wave 1 then Wave 2" {class: box}
       cp: "Gate 2: Commit Checkpoints\nroadmap v0.4.x" {class: later}
-      g1 -> g2 {class: flow}
+      g1 -> g2 {class: laterflow}
       g2 -> cp {class: laterflow}
     }
 

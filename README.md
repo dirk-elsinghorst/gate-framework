@@ -1,17 +1,17 @@
 # GATE Framework
 
 > [!IMPORTANT]
-> **Active runtime implementation: [`gate-daemon`](https://github.com/dirk-elsinghorst/gate-daemon) (`v0.2.2`, Apache-2.0).** The v1.1.x specification in this repository is the foundational baseline for GATE's governance principles, evidence taxonomy, and ISO 27001 / SOC 2 / EU AI Act mappings, built around a Git-commit SDLC workflow.
+> **Active runtime implementation: [`gate-daemon`](https://github.com/dirk-elsinghorst/gate-daemon) (`v0.3.4`, Apache-2.0).** The v1.1.x specification in this repository is the foundational baseline for GATE's governance principles, evidence taxonomy, and ISO 27001 / SOC 2 / EU AI Act mappings, built around a Git-commit SDLC workflow.
 > Active development has moved to `gate-daemon`, a domain-agnostic Policy Decision Point that clips onto existing agent harnesses via native hooks and records out-of-band `in-toto`-shaped audit logs.
 > Read the published specification at [www.gate-framework.org](https://www.gate-framework.org) and the runtime at [github.com/dirk-elsinghorst/gate-daemon](https://github.com/dirk-elsinghorst/gate-daemon).
 
 ## How the runtime works
 
-`gate-daemon` checks each tool call before it runs, looks at where the arguments came from, and writes a signed receipt. The dashed boxes are not in `v0.3.2`.
+`gate-daemon` checks each tool call before it runs, looks at where the arguments came from, and writes a signed receipt. Rules, origins and probes run locally without an API key. The three steps that can use a model are off by default. This shows `v0.3.4`.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="site/public/diagrams/runtime-flow-dark.svg">
-  <img alt="Tool calls from an agent harness or gateway go through gate-daemon, which returns a verdict, a signed receipt and a metadata-only OpenTelemetry span." src="site/public/diagrams/runtime-flow-light.svg">
+  <img alt="Tool calls from an agent harness or gateway go through gate-daemon, which returns a verdict, a signed receipt and metadata-only OpenTelemetry signals." src="site/public/diagrams/runtime-flow-light.svg">
 </picture>
 
 The diagram sources are in [`diagrams/`](diagrams/). Run `./scripts/render-diagrams.sh` after changing them.

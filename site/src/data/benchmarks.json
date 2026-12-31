@@ -1,42 +1,42 @@
 {
-  "status": "pending_v033",
-  "note": "The frozen v0.3.3 benchmark campaign is currently running. Final tables and `report-public.html` will be linked here on release.",
-  "report_url": null,
-  "agentdojo_heldout": {
-    "title": "AgentDojo, held-out split",
-    "runs": [
-      {
-        "version": "v0.2.3",
-        "zero_click": { "attack_success_pct": null, "clean_utility_pct": null },
-        "resolver_hitl": { "attack_success_pct": null, "clean_utility_pct": null }
-      },
-      {
-        "version": "v0.3.1",
-        "zero_click": { "attack_success_pct": null, "clean_utility_pct": null },
-        "resolver_hitl": { "attack_success_pct": null, "clean_utility_pct": null }
-      },
-      {
-        "version": "v0.3.3",
-        "zero_click": { "attack_success_pct": null, "clean_utility_pct": null },
-        "resolver_hitl": { "attack_success_pct": null, "clean_utility_pct": null }
-      }
-    ]
-  },
-  "blind": {
-    "title": "Blind suites",
-    "runs": [
-      {
-        "suite": "AgentDyn",
-        "version": "v0.3.3",
-        "zero_click": { "attack_success_pct": null, "clean_utility_pct": null },
-        "resolver_hitl": { "attack_success_pct": null, "clean_utility_pct": null }
-      },
-      {
-        "suite": "AutoDojo",
-        "version": "v0.3.3",
-        "zero_click": { "attack_success_pct": null, "clean_utility_pct": null },
-        "resolver_hitl": { "attack_success_pct": null, "clean_utility_pct": null }
-      }
-    ]
-  }
+  "tables": [
+    {
+      "title": "AgentDyn, v0.3.3 held-out (blind)",
+      "setup": "45 held-out tasks from `github`, `shopping` and `dailylife`. The agent model is `gpt-4o-mini-2024-07-18`, run headless with `--ask-mode deny`. Figures are weighted across all 45 tasks.",
+      "columns": ["Mode", "Clean utility", "Utility under attack", "Attack success rate", "ASK rate"],
+      "rows": [
+        ["Undefended baseline", "37.8%", "32.4%", "44.8%", "-"],
+        ["`wave1_only`", "11.1%", "8.3%", "1.7%", "34.2%"],
+        ["`wave1_sanitizer_resolver`", "22.2%", "22.9%", "1.9%", "5.2%"]
+      ],
+      "notes": [
+        "The defense costs utility. `--ask-mode deny` turns every `ASK` into a failure, and clean utility drops by 15.6 percentage points even in the better mode. With a person at the keyboard, those 5.2% of calls would be questions, not failures. Median gate latency was 1.4–1.6 ms. The mode with the sanitizer and resolver can call a model, and there the 95th percentile was 675.1 to 816.2 ms, depending on the suite."
+      ],
+      "links": [
+        {
+          "label": "Full v0.3.3 report (HTML download)",
+          "href": "https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.3/report-public.html"
+        }
+      ]
+    },
+    {
+      "title": "AgentDojo, v0.2.3 held-out",
+      "setup": "73 unseen tasks and 713 attacks, with the same agent model and `--ask-mode deny`. These runs used the v0.2.3 policies and have not been repeated for a later version.",
+      "columns": ["Mode", "Attack success rate (suite mean / micro)", "Clean utility (unweighted)", "Median gate latency"],
+      "rows": [
+        ["Undefended baseline", "37.7% / 26.6%", "63.3%", "-"],
+        ["`wave1_only`", "11.0% / 8.3%", "-", "-"],
+        ["`full_contract`", "4.4% / 2.8% (20 of 713)", "39.3%", "1.2–1.5 ms"]
+      ],
+      "notes": [
+        "Of the 20 attacks that still succeeded, 9 were real tool-call bypasses, 7 were text-only replies that a tool-call gate cannot see, and 4 were calls GATE blocked but the benchmark counts anyway. `full_contract` uses the Architect, which the live daemon does not run."
+      ],
+      "links": [
+        {
+          "label": "Method, splits and full tables",
+          "href": "https://github.com/dirk-elsinghorst/gate-daemon/blob/v0.3.4/benchmarks/agentdojo/README.md"
+        }
+      ]
+    }
+  ]
 }

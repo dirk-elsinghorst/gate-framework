@@ -35,6 +35,8 @@ export default defineConfig({
           items: [
             { label: 'Overview', link: '/' },
             'runtime/quickstart',
+            'runtime/howto',
+            'runtime/faq',
             'architecture',
             'governance',
           ],

@@ -156,11 +156,6 @@
 .sl-markdown-content table.benchmarks {
   font-variant-numeric: tabular-nums;
 }
-.sl-markdown-content table.benchmarks caption {
-  text-align: start;
-  font-weight: 600;
-  padding-block: 0.5rem;
-}
-.sl-markdown-content table.benchmarks td {
+.sl-markdown-content table.benchmarks :is(td, th + th) {
   text-align: end;
 }

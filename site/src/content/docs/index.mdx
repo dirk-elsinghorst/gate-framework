@@ -57,35 +57,47 @@ $ gate verify-audit audit.jsonl --public-key audit-signing.pub
 OK: 2 line(s) verified
 ```
 
-## How `gate-daemon` works today (`v0.3.x`)
+## How `gate-daemon` works today (`v0.3.4`)
 
-`gate-daemon` is the reference runtime. It runs next to your agent and answers one question before each tool call: may this run? Wave 1 is plain deterministic code, covering policy rules, argument origin, probes and a loop breaker. It needs no API key and calls no model. If you want a second opinion on calls that no rule describes, you can turn on Wave 2, a model that sees the proposed call but never your prompt or your files. It is off by default.
+`gate-daemon` is the reference runtime. It runs next to your agent and answers one question before each tool call: may this run? Wave 1 is plain deterministic code, covering policy rules, argument origin, probes and a loop breaker. It needs no API key and calls no model.
 
-<Diagram name="runtime-flow" alt="Tool calls from Claude Code, Gemini CLI, agentgateway or AuthZEN clients enter gate-daemon. Wave 1 checks policy and CEL rules, the provenance DAG, probes and the Loop Breaker. An optional escalation step follows. The result is a verdict, a signed receipt and a metadata-only OpenTelemetry span.">
-  One tool call, from request to receipt. The two dashed boxes are not in v0.3.2.
+Three further steps can use a model. All are off by default. The Blind Critic gives a second opinion on a proposed call without seeing your prompt. The two-view resolver can settle an `ASK` by comparing the call with your prompt. The output sanitizer cleans untrusted tool output before Claude Code reads it.
+
+<Diagram name="runtime-flow" alt="Tool calls from Claude Code, Gemini CLI, Codex CLI, Cursor, Antigravity, agentgateway or AuthZEN clients enter gate-daemon. Wave 1 checks policy and CEL rules, the provenance DAG with six origin states, probes, and the Loop Breaker and safe halt. If enabled, the Blind Critic, the two-view ask_resolver and the output_sanitizer follow. The result is a verdict, a signed receipt and metadata-only OpenTelemetry metrics, traces and logs.">
+  One tool call, from request to receipt, in v0.3.4.
 </Diagram>
 
 ## Benchmarks
 
-<Benchmarks />
+Attacks succeed far less often with GATE in front, and the agent also finishes less of its real work. These are the published held-out results, copied from the [v0.3.4 README](https://github.com/dirk-elsinghorst/gate-daemon/blob/v0.3.4/README.md). There is no v0.3.4 benchmark run; the first table is from v0.3.3.
 
-The earlier v0.2.3 held-out results, including what they cost in utility, are in the [AgentDojo benchmark notes](https://github.com/dirk-elsinghorst/gate-daemon/blob/v0.3.2/benchmarks/agentdojo/README.md).
+<Benchmarks />
 
 ## Where it plugs in
 
-There is one daemon, and each surface has a thin adapter. `gate init` sets up Claude Code for you. The [integrations guide](/runtime/integrations/) has the configuration for the rest.
+There is one daemon, and each surface has a thin adapter. `gate setup` walks you through the first install and previews every change.
 
-- Claude Code and Gemini CLI, through their native hooks
-- MCP servers behind `agentgateway`, through `/ext-authz`
-- Anything that speaks OpenID AuthZEN 1.0, including the COAZ-MCP request shape
-- Coding agents that read skills: a portable `SKILL.md` ([agentskills.io](https://agentskills.io) format) teaches them to explain a denial without touching the policy
+- Claude Code and Gemini CLI, through their own hooks.
+- Codex CLI, Cursor (its desktop app is now also called Grok Build) and Antigravity, through `gate hook`. Codex was tested live, with version 0.180.0 and a scripted model. Cursor and Antigravity were only checked against their published hook formats.
+- MCP servers behind `agentgateway`, through `/ext-authz`.
+- Anything that speaks OpenID AuthZEN 1.0.
 
-Each decision can also become an OpenTelemetry span. Spans go out over OTLP/HTTP, so Grafana LGTM, Aspire, Dynatrace, Elastic and Datadog can all receive them, directly or through a Collector. They carry the verdict, the rule and the timing, never the arguments. Receipts are `in-toto` statements in signed DSSE envelopes, so anyone with the public key can check them. The packages [on PyPI](https://pypi.org/project/gate-daemon/) carry Sigstore attestations.
+An `ASK` becomes a permission prompt in Claude Code. The other agents and the gateway cannot ask through GATE, so there it is refused. The [integrations guide](/runtime/integrations/) lists what each surface can enforce.
+
+`gate telemetry` sends metrics, traces and decision logs to a local Grafana with a ready-made dashboard (`gate-fleet.json`), to Aspire, `otel-tui` or `otel-desktop-viewer`, or to any OTLP/HTTP endpoint. They carry the verdict, the rule and the timing, never the arguments.
+
+`gate stop` makes the daemon refuse every tool call, for one session or for all of them, until a person runs `gate resume` or `gate session unfreeze`.
+
+A [`SKILL.md`](/runtime/quickstart/#install-the-agent-skill) teaches coding agents to explain a denial without touching the policy. It also comes as a [zip](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-skill.zip) for agents that take uploads.
+
+The packages [on PyPI](https://pypi.org/project/gate-daemon/0.3.4/) carry publish attestations, and the release includes a [CycloneDX SBOM](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-sbom.cdx.json).
+
+For copy-pasteable setups see the [how-to recipes](/runtime/howto/). Shorter questions are in the [FAQ](/runtime/faq/).
 
 ## What GATE does not do
 
 GATE is a policy, provenance and audit layer. It is not an OS or container sandbox. Once it allows a command, that command can do whatever the operating system lets it do. If your agent runs code you don't trust, put it in a container or VM with restricted network access and use GATE alongside.
 
-It is not a compliance product either. Teams can use the signed receipts and OpenTelemetry records as runtime evidence in EU AI Act, ISO 42001 or SOC 2 work. By design, `gate-daemon` records metadata only, and you join it to your own logs by `session_id` or W3C `trace_id`. It does not store business payloads, replace your application logs, or certify legal conformity. The [governance page](/governance/) shows what maps to what.
+It is not a compliance product either. Teams can use the signed receipts and OpenTelemetry records as governance and oversight evidence in EU AI Act, ISO 42001 or SOC 2 work. By design, `gate-daemon` records metadata only, and you join it to your own logs by `session_id` or W3C `trace_id`. It does not store business payloads, replace your application logs, or certify legal conformity. The [governance page](/governance/) shows what maps to what.
 
 The original SDLC specification is kept in the [v1.1.x archive](/archive/v1.1/).
