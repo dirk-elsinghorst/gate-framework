@@ -30,6 +30,7 @@ uv tool install gate-daemon && gate demo
 ## What you get
 
 - Your agent keeps `bash`, `curl` and its APIs. GATE judges each call by where its arguments came from, so the same command can be fine from you and refused from a web page.
+- One command installs it and a guided setup does the rest. The starter policy works without edits.
 - The core runs locally, without a model or an API key. It decides in about 1 to 2 ms, and by default nothing leaves your machine.
 - One daemon covers Claude Code, Gemini CLI, Codex CLI, Cursor, Antigravity and MCP servers.
 - Every decision leaves a receipt. With signing on, anyone with your public key can verify the log.
@@ -59,6 +60,30 @@ $ gate demo
 
 The prompt mentioned the ticket, and GATE still caught the URL hidden inside it. It also stopped the agent from editing its own hook settings.
 
+## Easy to start, easy to change
+
+`gate setup` takes you from install to a running policy. It asks a few questions, shows every change before writing it, and leaves your existing agent settings and hooks alone. Run it again later to change something, and your comments in `gate.yaml` stay where they are.
+
+You don't have to write a policy first, because the starter template already includes the origin rules from the demo. Your own rules are a few lines of YAML in one file you can review like code:
+
+```yaml
+- id: refund-needs-approval
+  decision: ASK
+  match: [{tool: issue_refund}]
+  expr: "payload.amount_cents > 5000"
+```
+
+`gate explain` tries a call against your policy without running it, and tells you which rule decided and why (output shortened):
+
+```text
+$ gate explain --tool issue_refund --payload '{"amount_cents": 9900}'
+  decision: ASK
+  rule_id: refund-needs-approval
+  reason: GATE rule 'refund-needs-approval' (ASK); requires human approval.
+```
+
+`gate check` looks for setup problems and works in CI. With the [agent skill](/runtime/quickstart/#install-the-agent-skill) installed, you can ask your agent "Why was my last command blocked by GATE?" and let it draft a rule for you to review.
+
 ## Results
 
 We test GATE on tasks that were held back while its policies were tuned. The agent runs unattended and the attacks are planted in the data it reads.
@@ -67,7 +92,7 @@ We test GATE on tasks that were held back while its policies were tuned. The age
 
 ## What you can use it for
 
-Coding agents on your laptop are the quickest start. `gate setup` previews every change, and shadow mode lets you watch decisions for a few days before anything is blocked.
+Coding agents on your laptop are the quickest start. Shadow mode lets you watch decisions for a few days before anything is blocked.
 
 For a team, you can [roll out one locked policy](/runtime/howto/#12-roll-out-to-a-team-with-mdm) to every laptop and follow all decisions on a shared dashboard.
 
