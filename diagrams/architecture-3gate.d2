@@ -1,5 +1,5 @@
 # GATE v2.0 architecture: one daemon, two isolated units, three gates.
-# Solid boxes run in the v0.3.4 daemon. Dashed boxes do not: Gate 1 of the
+# Solid boxes run in the v0.3.5 daemon. Dashed boxes do not: Gate 1 of the
 # security unit exists as a library, everything else is v0.4.x roadmap.
 direction: down
 
@@ -40,7 +40,7 @@ daemon: "gate-daemon: one process, one locked gate.yaml" {
     grid-gap: 28
     style: {stroke-width: 0; fill: transparent}
 
-    security: "SecurityGateUnit (BLIND), shipped v0.3.4" {
+    security: "SecurityGateUnit (BLIND), shipped v0.3.5" {
       class: group
       direction: down
       g1: "Gate 1: Session Contract\nPython library, not in the live daemon" {class: later}

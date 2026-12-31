@@ -53,7 +53,7 @@ $ gate demo
   receipts 3 verified (Ed25519 DSSE, hash-chained audit.jsonl)
 ```
 
-The starter policy also blocks common network commands such as `curl` after the agent has read a secret, asks before `rm` and force pushes, and stops retry loops. In the same `gate.yaml` you can add rules for destructive SQL, secret scanners for shell and MCP calls, and the critic for obfuscated commands that no rule matches.
+The starter policy also blocks single-command uploads like `curl -d @.env`, even to a URL you typed. Once the agent has read a secret, common network commands are off. It asks before `rm` and force pushes, and stops retry loops. In `gate.yaml` you can add rules for destructive SQL, secret scanners, and the critic for obfuscated commands.
 
 ## Try it on a real repo
 
@@ -109,19 +109,19 @@ Decisions also go out as OpenTelemetry metrics, traces and logs, to Datadog, Dyn
 | You are rolling out in shadow mode | The verdicts GATE would have enforced, for every machine that reports to the dashboard. |
 | Someone changes a locked policy | A daemon that starts on the changed file refuses every call and shows up under "In lockdown". |
 
-## How `gate-daemon` works (`v0.3.4`)
+## How `gate-daemon` works (`v0.3.5`)
 
 Wave 1 is deterministic code that takes about 1 to 2 ms per call. It checks your rules, your own probes, repeated denials and the origin of each argument. For the origin it keeps a small graph per session, the provenance DAG, and your rules can use the result through `require_origin` or `arg_origin`. It calls no model, and by default nothing leaves your machine.
 
 Three opt-in steps can use a model of your choice, including a local one: the isolated critic from above, a resolver that settles an `ASK` by comparing the call with your prompt, and a sanitizer that reviews untrusted tool output before Claude Code reads it.
 
 <Diagram name="runtime-flow" alt="Tool calls from Claude Code, Gemini CLI, Codex CLI, Cursor, Antigravity, agentgateway or AuthZEN clients enter gate-daemon. Wave 1 checks policy and CEL rules, the provenance DAG with six origin states, probes, and the Loop Breaker and safe halt. If enabled, the Blind Critic, the two-view ask_resolver and the output_sanitizer follow. The result is a verdict, a signed receipt and metadata-only OpenTelemetry metrics, traces and logs.">
-  One tool call, from request to receipt, in v0.3.4.
+  One tool call, from request to receipt, in v0.3.5.
 </Diagram>
 
 Every decision leaves a receipt in a hash-chained log. With signing on, anyone with your public key can check it for changed, removed or reordered lines. If an agent goes wrong, `gate stop` halts one session or all of them until a person lifts it.
 
-The code is Apache-2.0. The packages [on PyPI](https://pypi.org/project/gate-daemon/0.3.4/) carry publish attestations, and the release includes a [CycloneDX SBOM](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-sbom.cdx.json).
+The code is Apache-2.0. The packages [on PyPI](https://pypi.org/project/gate-daemon/0.3.5/) carry publish attestations, and the release includes a [CycloneDX SBOM](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.5/gate-daemon-0.3.5-sbom.cdx.json).
 
 ## What GATE does not do
 
@@ -131,8 +131,8 @@ It doesn't make you compliant. The receipts can support EU AI Act, ISO 42001 or 
 
 ## Next step
 
-Run it in shadow mode on one repo for a few days. Then pick a [how-to recipe](/runtime/howto/), such as [limits on amounts and environments](/runtime/howto/#3-limit-amounts-replicas-and-environments-with-cel), [your own scanners as probes](/runtime/howto/#4-plug-in-your-own-checks-as-probes) or a [team rollout](/runtime/howto/#12-roll-out-to-a-team-with-mdm). The [FAQ](/runtime/faq/) covers the rest.
+Run it in shadow mode on one repo for a few days. Then pick a [how-to recipe](/runtime/howto/), such as [limits on amounts and environments](/runtime/howto/#3-limit-amounts-replicas-and-environments-with-cel), [your own scanners as probes](/runtime/howto/#4-plug-in-your-own-checks-as-probes) or a [team rollout](/runtime/howto/#12-roll-out-to-a-team-with-mdm).
 
-If you find a way around it that the [threat model](https://github.com/dirk-elsinghorst/gate-daemon/blob/v0.3.4/SECURITY.md) covers, please [report it privately](https://github.com/dirk-elsinghorst/gate-daemon/security/advisories/new). For wrong denials and other bugs, [open an issue](https://github.com/dirk-elsinghorst/gate-daemon/issues).
+If you find a way around it that the [threat model](https://github.com/dirk-elsinghorst/gate-daemon/blob/v0.3.5/SECURITY.md) covers, please [report it privately](https://github.com/dirk-elsinghorst/gate-daemon/security/advisories/new). For wrong denials and other bugs, [open an issue](https://github.com/dirk-elsinghorst/gate-daemon/issues).
 
 GATE began as a specification for software teams. The [v1.1.x page](/archive/v1.1/) says what became of it.

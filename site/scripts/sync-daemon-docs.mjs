@@ -2,6 +2,8 @@
 // If a file cannot be fetched, the copy already on disk for that tag is kept.
 // Without one, a short page linking to GitHub is written, so a build never
 // fails because the network is down. Set GATE_DOCS_OFFLINE=1 to skip fetching.
+// The deploy workflow sets GATE_DOCS_REQUIRED=1, which fails instead of writing
+// that short page.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 const site = new URL('../', import.meta.url);
@@ -116,6 +118,11 @@ await Promise.all(
       if (existing.includes(marker(doc.source))) {
         console.warn(`sync-daemon-docs: ${doc.source} kept existing copy (${error.message})`);
         return;
+      }
+      if (process.env.GATE_DOCS_REQUIRED === '1') {
+        throw new Error(`sync-daemon-docs: ${doc.source} at ${tag} is required but was not fetched`, {
+          cause: error,
+        });
       }
       const stub = `This page is copied from the gate-daemon repository when the site is built, and the copy was not available for this build. Read [\`${doc.source}\` at \`${tag}\` on GitHub](${link}).`;
       // No marker, so that a later offline run does not mistake a stub for a copy.

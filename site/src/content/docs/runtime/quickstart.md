@@ -51,7 +51,7 @@ First look at what would have been blocked:
 gate audit --shadow-report audit.jsonl
 ```
 
-If a rule fires on legitimate work, adjust it now. `gate explain` replays a single call offline and tells you which rule decided it:
+If a rule fires on legitimate work, adjust it now. One to expect: the starter policy refuses network commands that name a secret file, even when the file stays local, as in `scp -i key.pem`. Run those yourself. `gate explain` replays a single call offline and tells you which rule decided it:
 
 ```sh
 gate explain --tool Bash \
@@ -133,7 +133,7 @@ npx skills add dirk-elsinghorst/gate-daemon
 gemini skills install https://github.com/dirk-elsinghorst/gate-daemon --path skills/gate-daemon
 ```
 
-For Claude.ai and Cowork, upload [`gate-daemon-0.3.4-skill.zip`](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.4/gate-daemon-0.3.4-skill.zip) where the app manages skills. Install or upload it again after an upgrade.
+For Claude.ai and Cowork, upload [`gate-daemon-0.3.5-skill.zip`](https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.5/gate-daemon-0.3.5-skill.zip) where the app manages skills. Install or upload it again after an upgrade.
 
 ## Next steps
 
