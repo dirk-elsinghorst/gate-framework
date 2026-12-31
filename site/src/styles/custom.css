@@ -89,26 +89,7 @@
   max-width: var(--prose-width);
 }
 
-/* Homepage: one left-aligned column, no banner. */
-:root:not([data-has-sidebar]) .content-panel {
-  padding-block: 0;
-}
-:root:not([data-has-sidebar]) .content-panel + .content-panel {
-  border-top: 0;
-}
-:root:not([data-has-sidebar]) .content-panel:first-child {
-  padding-top: clamp(2rem, 6vw, 4.5rem);
-  padding-bottom: 0.75rem;
-}
-:root:not([data-has-sidebar]) .content-panel h1 {
-  margin-top: 0;
-}
-:root:not([data-has-sidebar]) .sl-markdown-content > .sl-heading-wrapper.level-h2 {
-  margin-top: 3.25rem;
-}
-:root:not([data-has-sidebar]) .sl-markdown-content > .expressive-code {
-  max-width: 48rem;
-}
+/* Homepage intro. */
 .intro {
   font-size: 1.25rem;
   line-height: 1.55;
@@ -120,6 +101,9 @@
 /* Pages with a diagram get a wider column so the labels stay readable. */
 :root[data-has-sidebar]:has(.diagram) {
   --sl-content-width: 62rem;
+}
+:root:has(.diagram) .sl-markdown-content > .expressive-code {
+  max-width: 48rem;
 }
 
 .sl-markdown-content .diagram {
