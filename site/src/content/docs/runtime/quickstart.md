@@ -23,7 +23,7 @@ cd your-repo
 gate setup
 ```
 
-`gate setup` asks for a policy template, project or global scope, signed audit, telemetry, the agent skill and shadow or enforce mode. It previews every change and applies nothing until you confirm. Choose shadow mode for now. The daemon then makes and logs every decision but blocks nothing.
+`gate setup` asks for a policy template, project or global scope, signed audit, telemetry, the agent skill and shadow or enforce mode. It previews every change and applies nothing until you confirm. Choose shadow mode for now. The daemon then logs what it would block and lets the calls through, except attempts to tamper with GATE itself.
 
 Run it in your own terminal. Inside a coding agent's shell it only shows what it would do.
 
