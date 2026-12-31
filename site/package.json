@@ -7,7 +7,7 @@
     "node": ">=22.23.4"
   },
   "scripts": {
-    "sync": "node scripts/sync-daemon-docs.mjs && node scripts/sync-archive.mjs",
+    "sync": "node scripts/sync-daemon-docs.mjs",
     "predev": "npm run sync",
     "dev": "astro dev",
     "prebuild": "npm run sync",

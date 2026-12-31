@@ -53,7 +53,3 @@ A first `gate setup` turns signing on by default, but `gate init` does not. An u
 Even a signed log cannot show that lines were cut from the very end. Exported decision logs help here. Each record carries the `seq` and `entry_digest` of its line, so a copy in Loki or another system the agent's machine cannot rewrite works as an external checkpoint. The [recipe](/runtime/howto/#8-watch-decisions-and-handle-an-incident) shows how to compare them.
 
 Shadow-mode entries are marked `shadow`. They show what the policy would have done, not what it did, so don't present them as enforcement evidence.
-
-## Earlier mappings
-
-The v1.1.x appendices map GATE's older Git-commit workflow to [ISO 27001](/archive/v1.1/appendix-b-iso-27001/), [SOC 2](/archive/v1.1/appendix-c-soc-2/) and the [EU AI Act](/archive/v1.1/appendix-d-eu-ai-act/). They describe a different mechanism and don't apply to `gate-daemon` as written.

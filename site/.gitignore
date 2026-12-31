@@ -9,7 +9,3 @@ src/content/docs/runtime/cli.md
 src/content/docs/runtime/policy.md
 src/content/docs/runtime/integrations.md
 src/content/docs/runtime/spec.md
-
-# Written by scripts/sync-archive.mjs from ../spec
-src/content/docs/archive/v1.1/*.md
-public/archive-assets/*.png

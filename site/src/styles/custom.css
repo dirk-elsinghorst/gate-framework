@@ -145,11 +145,6 @@
   display: none;
 }
 
-/* The pre-rendered v1.1 chart has a transparent background. */
-.sl-markdown-content img[src='/archive-assets/core-workflow.svg'] {
-  background: #fff;
-}
-
 .sl-markdown-content table {
   font-size: var(--sl-text-sm);
 }

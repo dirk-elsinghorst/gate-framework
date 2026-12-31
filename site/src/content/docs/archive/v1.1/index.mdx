@@ -1,27 +1,15 @@
 ---
-title: GATE v1.1.x archive
+title: GATE v1.1.x
 slug: archive/v1.1
-description: The original GATE specification, covering SDLC governance and regulatory mappings.
+description: The first version of GATE, a specification for software teams. It is no longer maintained and has been replaced by gate-daemon.
 editUrl: false
+prev: false
+next: false
+tableOfContents: false
 ---
 
-These documents are the first version of GATE. They describe a workflow for software teams in which separate architect, developer, critic and runner roles pass work through three gates, with the state recorded in Git commits. They also define what counts as evidence and map it to several standards.
+GATE began as a written specification for software teams. Separate architect, developer, critic and runner roles passed work through three gates, and Git commits recorded the state.
 
-The runtime has since moved on. `gate-daemon` decides on individual tool calls through agent hooks and writes signed receipts, and it does not use the commit protocol. For that, see the [v2.0 architecture](/architecture/). The v1.1.x text stays here because its governance principles and evidence model are still the background to the current work.
+That version is no longer maintained. [`gate-daemon`](/runtime/quickstart/) has replaced it. It keeps the idea that one side proposes and another side checks, but applies it to each tool call an agent makes. The [architecture page](/architecture/) describes the current design.
 
-## Specification
-
-Start with the [Core Specification](/archive/v1.1/core-specification/), which defines the roles and the workflow. The [Governance & Evidence Specification](/archive/v1.1/governance-and-evidence/) then defines the records that the workflow has to produce. Both are normative for v1.1.x.
-
-## Mappings
-
-The appendices are interpretive. They explain how the v1.1.x workflow was meant to relate to each framework. They are historical, are not updated, and are not legal or audit advice. Using GATE does not establish compliance with any law or standard. The [Core Specification](/archive/v1.1/core-specification/) starts with the full disclaimer.
-
-- [Appendix A: SDLC governance](/archive/v1.1/appendix-a-sdlc/)
-- [Appendix B: ISO 27001](/archive/v1.1/appendix-b-iso-27001/)
-- [Appendix C: SOC 2](/archive/v1.1/appendix-c-soc-2/)
-- [Appendix D: EU AI Act](/archive/v1.1/appendix-d-eu-ai-act/)
-
-## Source
-
-The pages are generated from the Markdown files in [`spec/`](https://github.com/dirk-elsinghorst/gate-framework/tree/main/spec), which remain the authoritative text. The repository also has the [document index](https://github.com/dirk-elsinghorst/gate-framework/blob/main/spec/gate-framework-document-index.md) and the [changelog](https://github.com/dirk-elsinghorst/gate-framework/blob/main/CHANGELOG.md).
+If a link to an older GATE document brought you here, the original text is in the [`v1.1.1` tag on GitHub](https://github.com/dirk-elsinghorst/gate-framework/tree/v1.1.1/spec). It is a historical record and is not updated. Its mappings to ISO 27001, SOC 2 and the EU AI Act are not legal or audit advice, and using GATE does not establish compliance with any law or standard. For what the current version records, see [Governance and audit evidence](/governance/).
