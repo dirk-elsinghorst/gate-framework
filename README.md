@@ -1,7 +1,7 @@
 # GATE Framework
 
 > [!IMPORTANT]
-> **Active runtime implementation: [`gate-daemon`](https://github.com/dirk-elsinghorst/gate-daemon) (`v0.3.5`, Apache-2.0).** The v1.1.x specification in this repository is the foundational baseline for GATE's governance principles, evidence taxonomy, and ISO 27001 / SOC 2 / EU AI Act mappings, built around a Git-commit SDLC workflow.
+> **Active runtime implementation: [`gate-daemon`](https://github.com/dirk-elsinghorst/gate-daemon) (`v0.3.5`, Apache-2.0).** The archived v1.1 specification in this repository is the foundational baseline for GATE's governance principles, evidence taxonomy, and ISO 27001 / SOC 2 / EU AI Act mappings, built around a Git-commit SDLC workflow.
 > Active development has moved to `gate-daemon`, a domain-agnostic Policy Decision Point that clips onto existing agent harnesses via native hooks and records out-of-band `in-toto`-shaped audit logs.
 > Read the published specification at [www.gate-framework.org](https://www.gate-framework.org) and the runtime at [github.com/dirk-elsinghorst/gate-daemon](https://github.com/dirk-elsinghorst/gate-daemon).
 
