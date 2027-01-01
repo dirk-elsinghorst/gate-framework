@@ -1,39 +1,37 @@
-# GATE Framework
+# GATE
 
-> [!IMPORTANT]
-> **Active runtime implementation: [`gate-daemon`](https://github.com/dirk-elsinghorst/gate-daemon) (`v0.2.2`, Apache-2.0).** The v1.1.x specification in this repository is the foundational baseline for GATE's governance principles, evidence taxonomy, and ISO 27001 / SOC 2 / EU AI Act mappings, built around a Git-commit SDLC workflow.
-> Active development has moved to `gate-daemon`, a domain-agnostic Policy Decision Point that clips onto existing agent harnesses via native hooks and records out-of-band `in-toto`-shaped audit logs.
-> Read the published specification at [www.gate-framework.org](https://www.gate-framework.org) and the runtime at [github.com/dirk-elsinghorst/gate-daemon](https://github.com/dirk-elsinghorst/gate-daemon).
+GATE is a local policy engine for AI agents. It sits outside the agent and checks each tool call before it runs, so if a hidden instruction in an issue or web page fools the agent, GATE can still refuse the call. The program that does this is [`gate-daemon`](https://github.com/dirk-elsinghorst/gate-daemon), and this repository holds the website and docs at [www.gate-framework.org](https://www.gate-framework.org).
 
-## Overview
-The GATE (Generative Adversarial Test Environment) Framework is an open, non-commercial governance framework and architectural pattern for coordinating human and autonomous agents across the software delivery lifecycle. It focuses on symbolic verification, transparent evidence capture, and adversarial quality control rather than providing runnable product code or turnkey automation.
+To try it (offline, no API key):
 
-GATE is published for public reference and reuse. It does not assert certification, regulatory compliance, or legal adequacy and should be adopted only with independent evaluation and professional judgment.
+```sh
+uv tool install gate-daemon && gate demo
+```
 
-## What GATE Is
-- A framework that specifies roles, workflows, and evidence requirements for adversarial software delivery governance.
-- A layered body of specifications authored and maintained in this repository.
-- A reference model that can be interpreted and implemented by organizations to improve traceability, accountability, and verification rigor.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="site/public/diagrams/runtime-flow-dark.svg">
+  <img alt="Tool calls from an agent harness or gateway go through gate-daemon, which returns a verdict, a signed receipt and metadata-only OpenTelemetry signals." src="site/public/diagrams/runtime-flow-light.svg">
+</picture>
 
-## What GATE Is Not
-- Not a product, service, or deployable application.
-- Not a compliance program, audit package, or certification guarantee.
-- Not a substitute for organizational policy, risk management, or legal review.
+## What is in this repository
 
-## Authoritative Specifications
-The canonical specifications are located in [`/spec`](spec/). All interpretations, implementations, and secondary materials must trace back to those documents. If discrepancies arise, the contents of `/spec` take precedence over any summaries or derivative guidance.
+- [`site/`](site/) is the Astro Starlight site for www.gate-framework.org. Pushes to `main` publish it.
+- [`diagrams/`](diagrams/) has the D2 sources. After changing one, run `./scripts/render-diagrams.sh` to rebuild the light and dark SVGs.
+- [`spec/`](spec/) is the archived v1.1 specification for software teams, with its compliance appendices. It is kept unchanged as a historical record.
+- [`docs/`](docs/) is the old Sphinx setup for that specification. It is no longer published.
 
-## Document Layering
-The framework is intentionally structured into three layers, as defined in the `/spec` materials:
-1. **Layer 1 — Core Specification:** Normative definition of the architecture and adversarial workflow.
-2. **Layer 2 — Governance & Evidence Specification:** Normative rules for the evidence artifacts that substantiate governance claims.
-3. **Layer 3 — Governance Mapping Appendices:** Interpretive documents that map GATE mechanisms to external oversight frameworks.
+The code of `gate-daemon` is in [its own repository](https://github.com/dirk-elsinghorst/gate-daemon), and so are its issues. The reference pages on the site are copied from there at build time, so fix those upstream.
 
-Refer to the authoritative documents in `/spec` for the formal descriptions and current status of each layer. This README provides orientation only and does not redefine any layer.
+## Preview the site
 
-## Scope & Usage Boundaries
-- The framework is public, non-commercial, and provided "as is" without warranty.
-- Adopters remain solely responsible for implementation choices, risk decisions, and compliance outcomes.
-- The framework was developed independently and outside of any employer duties; no employer endorsement is expressed or implied.
+You need Node 22.23.4 or later.
 
-For detailed processes, schema definitions, and governance rules, always consult the primary specifications in `/spec`. Contributions and adaptations should preserve the original intent and credit while clearly distinguishing normative specification text from local or derivative implementation decisions.
+```sh
+cd site && npm install && npm run dev
+```
+
+## License
+
+[Apache-2.0](LICENSE), provided as is and without warranty. See also [`NOTICE`](NOTICE).
+
+GATE and its documents do not certify or establish compliance with any law or standard. The project was developed independently and outside of any employer duties, and no employer endorsement is expressed or implied.

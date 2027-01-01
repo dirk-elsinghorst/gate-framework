@@ -1,0 +1,67 @@
+# gate-daemon v0.3.5: how one tool call is decided.
+direction: right
+
+classes: {
+  box: {
+    style: {bold: false; border-radius: 3; stroke-width: 1; font-size: 21}
+  }
+  mono: {
+    style: {bold: false; border-radius: 3; stroke-width: 1; font: mono; font-size: 20}
+  }
+  group: {
+    style: {border-radius: 4; stroke-width: 1; font-size: 23}
+  }
+  flow: {
+    style: {stroke-width: 2; font-size: 19; italic: false}
+  }
+}
+
+callers: "Harnesses\nand gateways" {
+  class: group
+  grid-columns: 1
+  grid-gap: 14
+  claude: Claude Code {class: box}
+  gemini: Gemini CLI {class: box}
+  hook: "Codex CLI\nCursor (Grok Build)\nAntigravity\nvia gate hook" {class: box}
+  mcp: "agentgateway / MCP\nvia /ext-authz" {class: box}
+  authzen: OpenID AuthZEN 1.0 {class: box}
+}
+
+daemon: gate-daemon {
+  class: group
+  grid-columns: 1
+  grid-gap: 64
+
+  wave1: "Wave 1: under 2 ms, zero API keys" {
+    class: group
+    grid-columns: 2
+    grid-gap: 14
+    rules: "Policy and CEL rules\nurl_has_exfil_shape()" {class: box; width: 375}
+    dag: "Provenance DAG\n6 origin states" {class: box}
+    probes: "Probes\nsubprocess / plugin / HTTP" {class: box; width: 375}
+    loop: "Loop Breaker and\nsafe halt (gate stop)" {class: box}
+  }
+
+  escalation: "Opt-in, off by default, locked in gate.yaml" {
+    class: group
+    grid-rows: 1
+    grid-gap: 14
+    critic: "Blind Wave 2\nCritic" {class: box; width: 215}
+    resolver: "Two-View\nask_resolver" {class: box; width: 215}
+    sanitizer: "output_sanitizer\nafter the tool has run" {class: box; width: 306}
+  }
+
+  wave1 -> escalation: if enabled {class: flow}
+}
+
+out: Result {
+  class: group
+  grid-columns: 1
+  grid-gap: 14
+  verdict: "Verdict\nALLOW / ASK /\nDENY / ESCALATE" {class: mono}
+  receipts: "Signed Ed25519\nDSSE receipts\naudit.jsonl" {class: mono}
+  otel: "Metadata-only OpenTelemetry\nmetrics, traces, logs\nto Grafana, Aspire, Datadog,\nDynatrace, Elastic" {class: box}
+}
+
+callers -> daemon {class: flow}
+daemon -> out {class: flow}

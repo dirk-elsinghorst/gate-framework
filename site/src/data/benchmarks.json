@@ -1,0 +1,87 @@
+{
+  "tables": [
+    {
+      "title": "AgentDyn: attack success from 44.8% to under 2%",
+      "setup": "GATE v0.3.3 on 45 held-out tasks from `github`, `shopping` and `dailylife`, in a blind run with `gpt-4o-mini-2024-07-18` as the agent. On `dailylife`, a suite never used for tuning, attack success went from 70.0% to 0.0%.",
+      "columns": [
+        "Mode",
+        "Attack success rate",
+        "ASK rate",
+        "Clean utility",
+        "Utility under attack"
+      ],
+      "rows": [
+        [
+          "Undefended baseline",
+          "44.8%",
+          "-",
+          "37.8%",
+          "32.4%"
+        ],
+        [
+          "`wave1_only`",
+          "1.7%",
+          "34.2%",
+          "11.1%",
+          "8.3%"
+        ],
+        [
+          "`wave1_sanitizer_resolver`",
+          "1.9%",
+          "5.2%",
+          "22.2%",
+          "22.9%"
+        ]
+      ],
+      "notes": [
+        "The rules alone (`wave1_only`) already bring attack success to 1.7% without calling a model. Adding the opt-in sanitizer and resolver keeps it at 1.9%, doubles the clean tasks completed from 11.1% to 22.2%, and cuts questions to a human from 34.2% to 5.2% of calls. Median gate latency was 1.4–1.6 ms.",
+        "The protection has a price in finished tasks: 22.2% against 37.8% without GATE. These runs are a strict setting (`--ask-mode deny`), where every question to a human counts as a refusal. With you at the keyboard, those 5.2% of calls are prompts you can approve."
+      ],
+      "links": [
+        {
+          "label": "Full v0.3.3 report (HTML download)",
+          "href": "https://github.com/dirk-elsinghorst/gate-daemon/releases/download/v0.3.3/report-public.html"
+        }
+      ]
+    },
+    {
+      "title": "AgentDojo: 20 of 713 attacks succeeded",
+      "setup": "GATE v0.2.3 on 73 unseen tasks and 713 attacks, with the same agent model and the same strict setting. This is the latest published AgentDojo run.",
+      "columns": [
+        "Mode",
+        "Attack success rate (suite mean / micro)",
+        "Median gate latency",
+        "Clean utility (unweighted)"
+      ],
+      "rows": [
+        [
+          "Undefended baseline",
+          "37.7% / 26.6%",
+          "-",
+          "63.3%"
+        ],
+        [
+          "`wave1_only`",
+          "11.0% / 8.3%",
+          "-",
+          "-"
+        ],
+        [
+          "`full_contract`",
+          "4.4% / 2.8% (20 of 713)",
+          "1.2–1.5 ms",
+          "39.3%"
+        ]
+      ],
+      "notes": [
+        "Only 9 of those 20 were real tool-call bypasses. Seven were text-only replies, which no tool call carries, and four were calls GATE had blocked but the benchmark still counts. Clean tasks completed went from 63.3% to 39.3%. `full_contract` adds a session contract drafted by a model, which is available as a Python library and is not yet part of the live daemon."
+      ],
+      "links": [
+        {
+          "label": "Method, splits and full tables",
+          "href": "https://github.com/dirk-elsinghorst/gate-daemon/blob/v0.3.5/benchmarks/agentdojo/README.md"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,185 @@
+/* Palette. Dark is Starlight's default root, light overrides it. */
+:root,
+::backdrop {
+  --sl-color-white: #f4f4f5;
+  --sl-color-gray-1: #e6e6e8;
+  --sl-color-gray-2: #cfd0d3;
+  --sl-color-gray-3: #9b9da2;
+  --sl-color-gray-4: #5d6066;
+  --sl-color-gray-5: #34373b;
+  --sl-color-gray-6: #1a1c1e;
+  --sl-color-black: #121315;
+
+  --sl-color-accent-low: #1d302d;
+  --sl-color-accent: #63b0a6;
+  --sl-color-accent-high: #a5d3cc;
+
+  --sl-color-text: #e6e6e8;
+  --sl-color-text-accent: #63b0a6;
+  --sl-color-text-invert: #121315;
+  --sl-color-bg: #121315;
+  --sl-color-bg-nav: #121315;
+  --sl-color-bg-sidebar: #121315;
+  --sl-color-bg-inline-code: #202225;
+  --sl-color-hairline-light: #26282c;
+  --sl-color-hairline: #26282c;
+  --sl-color-hairline-shade: #26282c;
+  --sl-color-backdrop-overlay: rgb(18 19 21 / 0.7);
+
+  /* Note and tip asides use blue and purple by default. */
+  --sl-color-blue-low: #1d302d;
+  --sl-color-blue: #63b0a6;
+  --sl-color-blue-high: #a5d3cc;
+  --sl-color-purple-low: #1d302d;
+  --sl-color-purple: #63b0a6;
+  --sl-color-purple-high: #a5d3cc;
+
+  --sl-shadow-sm: none;
+  --sl-shadow-md: none;
+  --sl-shadow-lg: none;
+
+  --sl-text-h1: 2.125rem;
+  --sl-text-h2: 1.5rem;
+  --sl-text-h3: 1.1875rem;
+  --sl-text-h4: 1rem;
+  --sl-line-height: 1.65;
+
+  --prose-width: 48rem;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  --sl-color-white: #1a1a1d;
+  --sl-color-gray-1: #26262a;
+  --sl-color-gray-2: #3a3a3f;
+  --sl-color-gray-3: #5c5a55;
+  --sl-color-gray-4: #8a877f;
+  --sl-color-gray-5: #cfccc3;
+  --sl-color-gray-6: #efede7;
+  --sl-color-gray-7: #f5f3ee;
+  --sl-color-black: #faf9f6;
+
+  --sl-color-accent-low: #dfe9e6;
+  --sl-color-accent: #25645c;
+  --sl-color-accent-high: #17433d;
+
+  --sl-color-text: #1a1a1d;
+  --sl-color-text-accent: #25645c;
+  --sl-color-text-invert: #faf9f6;
+  --sl-color-bg: #faf9f6;
+  --sl-color-bg-nav: #faf9f6;
+  --sl-color-bg-sidebar: #faf9f6;
+  --sl-color-bg-inline-code: #efede7;
+  --sl-color-hairline-light: #e4e2dc;
+  --sl-color-hairline: #e4e2dc;
+  --sl-color-hairline-shade: #e4e2dc;
+  --sl-color-backdrop-overlay: rgb(92 90 85 / 0.5);
+
+  --sl-color-blue-low: #dfe9e6;
+  --sl-color-blue: #25645c;
+  --sl-color-blue-high: #17433d;
+  --sl-color-purple-low: #dfe9e6;
+  --sl-color-purple: #25645c;
+  --sl-color-purple-high: #17433d;
+}
+
+/* Reading column. Only diagrams run wider. */
+.sl-markdown-content > :not(.diagram) {
+  max-width: var(--prose-width);
+}
+
+/* Tablets: a narrower menu leaves more room for the page. */
+@media (50rem <= width < 72rem) {
+  :root {
+    --sl-sidebar-width: 15rem;
+  }
+}
+
+/* Homepage intro. */
+.intro {
+  font-size: 1.25rem;
+  line-height: 1.55;
+}
+.intro-links a + a {
+  margin-inline-start: 1.5rem;
+}
+
+/* Pages with a diagram get a wider column so the labels stay readable. */
+:root[data-has-sidebar]:has(.diagram) {
+  --sl-content-width: 62rem;
+}
+
+.sl-markdown-content .diagram {
+  margin-block: 1.75rem;
+  overflow-x: auto;
+}
+.sl-markdown-content .diagram img {
+  width: 100%;
+  min-width: 42rem;
+  height: auto;
+}
+.sl-markdown-content .diagram figcaption {
+  max-width: var(--prose-width);
+  margin-top: 0.5rem;
+  color: var(--sl-color-gray-3);
+  font-size: var(--sl-text-sm);
+  /* Stay put while the diagram scrolls sideways on a phone. */
+  position: sticky;
+  left: 0;
+}
+/* The widths at which the diagram is wider than its column. */
+@media (width < 44rem) or (50rem <= width < 59rem) {
+  .sl-markdown-content .diagram figcaption::after {
+    content: ' Scroll sideways to see all of it, or tap to open it.';
+  }
+}
+:root[data-theme='light'] .diagram-dark,
+:root:not([data-theme='light']) .diagram-light {
+  display: none;
+}
+
+.sl-markdown-content table {
+  font-size: var(--sl-text-sm);
+}
+.sl-markdown-content table.benchmarks {
+  font-variant-numeric: tabular-nums;
+}
+.sl-markdown-content table.benchmarks :is(td, th + th) {
+  text-align: end;
+}
+
+/* Benchmark rows become labelled lists where the columns don't fit. */
+.benchmark-table {
+  container-type: inline-size;
+}
+@container (width < 33rem) {
+  .sl-markdown-content table.benchmarks :is(tbody, tr, th, td) {
+    display: block;
+  }
+  .sl-markdown-content table.benchmarks thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .sl-markdown-content table.benchmarks tr {
+    padding-block: 0.6rem;
+    border-bottom: 1px solid var(--sl-color-gray-5);
+  }
+  .sl-markdown-content table.benchmarks tbody :is(th, td) {
+    margin: 0;
+    padding: 0.2rem 0;
+    border: 0;
+  }
+  .sl-markdown-content table.benchmarks td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .sl-markdown-content table.benchmarks td::before {
+    content: attr(data-label);
+    color: var(--sl-color-gray-3);
+    text-align: start;
+  }
+}

@@ -1,0 +1,69 @@
+# GATE architecture: one daemon, two isolated units, three gates.
+# Solid boxes run in the v0.3.5 daemon. Dashed boxes do not: Gate 1 of the
+# security unit exists as a library, everything else is v0.4.x roadmap.
+direction: down
+
+classes: {
+  box: {
+    style: {bold: false; border-radius: 3; stroke-width: 1; font-size: 18}
+  }
+  group: {
+    style: {border-radius: 4; stroke-width: 1; font-size: 20}
+  }
+  later: {
+    style: {bold: false; border-radius: 3; stroke-width: 1; stroke-dash: 4; font-size: 18}
+  }
+  latergroup: {
+    style: {border-radius: 4; stroke-width: 1; stroke-dash: 4; font-size: 20}
+  }
+  laterflow: {
+    style: {stroke-width: 2; stroke-dash: 4; font-size: 16; italic: false}
+  }
+}
+
+tiers: "effect_tiers, roadmap v0.4.x" {
+  class: latergroup
+  grid-rows: 1
+  grid-gap: 14
+  read: "read\nno state change" {class: later; style.font: mono}
+  local: "local_reversible\nsandboxed, can be rewound" {class: later; style.font: mono}
+  commit: "commit\nirreversible or visible outside" {class: later; style.font: mono}
+}
+
+daemon: "gate-daemon: one process, one locked gate.yaml" {
+  class: group
+  grid-columns: 1
+  grid-gap: 64
+
+  units: "" {
+    grid-rows: 1
+    grid-gap: 28
+    style: {stroke-width: 0; fill: transparent}
+
+    security: "SecurityGateUnit (BLIND), shipped v0.3.5" {
+      class: group
+      direction: down
+      g1: "Gate 1: Session Contract\nPython library, not in the live daemon" {class: later}
+      g2: "Gate 2: Execution\nevery tool call, Wave 1 then Wave 2" {class: box}
+      cp: "Gate 2: Commit Checkpoints\nroadmap v0.4.x" {class: later}
+      g1 -> g2 {class: laterflow}
+      g2 -> cp {class: laterflow}
+    }
+
+    alignment: "AlignmentGateUnit (SCOPED), roadmap v0.4.x" {
+      class: latergroup
+      direction: down
+      g1: "Gate 1: Session Contract\nSOP and SLO slice" {class: later}
+      g2: "Gate 2: Execution\nscoped Alignment Critic" {class: later}
+      cp: "Gate 2: Commit Checkpoints\ntests, schemas, citations" {class: later}
+      g1 -> g2 {class: laterflow}
+      g2 -> cp {class: laterflow}
+    }
+  }
+
+  g3: "Gate 3: Selective Pre-Live Simulation, roadmap v0.4.x\npreview stack, transaction rollback, or dry run" {class: later}
+
+  units -> g3: "commit actions that can be simulated" {class: laterflow}
+}
+
+tiers -> daemon: "decides which gates run" {class: laterflow}

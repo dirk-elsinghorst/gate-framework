@@ -1,0 +1,25 @@
+---
+// Shows public/diagrams/<name>-{light,dark}.svg and lets CSS pick by theme.
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+interface Props {
+  name: string;
+  alt: string;
+}
+const { name, alt } = Astro.props;
+
+const svg = await readFile(join(process.cwd(), 'public/diagrams', `${name}-light.svg`), 'utf8');
+const [, width, height] = svg.match(/viewBox="0 0 (\d+) (\d+)"/) ?? [];
+---
+
+<figure class="diagram">
+  {
+    ['light', 'dark'].map((theme) => (
+      <a class={`diagram-${theme}`} href={`/diagrams/${name}-${theme}.svg`}>
+        <img src={`/diagrams/${name}-${theme}.svg`} {alt} {width} {height} />
+      </a>
+    ))
+  }
+  <figcaption><slot /></figcaption>
+</figure>

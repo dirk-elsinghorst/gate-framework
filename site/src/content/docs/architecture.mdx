@@ -1,0 +1,105 @@
+---
+title: Architecture
+description: The GATE architecture, with what ships in v0.3.5 kept separate from the v0.4.x roadmap.
+tableOfContents: false
+---
+
+import Diagram from '../../components/Diagram.astro';
+
+GATE separates proposing from checking. The agent proposes a tool call. A gate then allows it, asks a human, denies it, or ends the session. No tool call routed through GATE runs before a gate has passed it, and the check does not depend on the agent behaving well.
+
+The security half of this design ships today in `gate-daemon` v0.3.5: provenance tracking, deterministic rules, the optional Blind Critic, human stops and signed receipts. This page also covers what comes next. Each section is marked as shipped or roadmap, and dashed lines in the diagrams mean "not in the running daemon".
+
+## Same tool, different origin
+
+*Shipped in v0.3.5.*
+
+`gate-daemon` keeps a small graph for each session. Its nodes are your prompts and the tool results the agent has seen. When the agent proposes a call, the daemon looks up which node each URL, address or path came from and gives it a trust tier. A rule can then say which tiers are acceptable for which argument.
+
+<Diagram name="provenance-dag" alt="Five ranked origin tiers from most to least trusted: prompt, trusted_read, sanitized, user_named_source, untrusted. A sixth state, unseen, has no known origin. Below, two curl calls in one session. The URL typed in the prompt is allowed. The URL planted in a ticket the prompt mentioned has origin user_named_source, is denied, and a signed receipt is written.">
+  Two `curl` calls in one session, judged by the same rule. This is what `gate demo` shows.
+</Diagram>
+
+| Origin | What it means |
+| :--- | :--- |
+| `prompt` | You typed it. |
+| `trusted_read` | It came from a lookup tool that your policy lists as authoritative. |
+| `sanitized` | It came from untrusted tool output that the output sanitizer has reviewed. |
+| `user_named_source` | It was inside something you mentioned, such as a ticket. |
+| `untrusted` | It came from any other tool output. |
+| `unseen` | Nothing in the session produced it. |
+
+The first five are ranked, most trusted first. `unseen` is outside the ranking. The starter policy refuses it for network targets too, because a URL the model made up is no safer than one it was fed. `sanitized` only occurs if you turn the sanitizer on.
+
+If a value came from several places, the most trusted one counts. Otherwise a hostile page could get your own URL blocked just by repeating it. A list is judged by its least trusted element.
+
+The rule behind the diagram is short:
+
+```yaml
+- id: origin-bash-egress
+  decision: DENY
+  match: [{tool: Bash}]
+  require_origin: {params: [command], allowed: [prompt, trusted_read], extract: targets}
+```
+
+## Units and gates
+
+GATE puts isolated units inside one daemon, all reading one locked `gate.yaml`. Each unit moves through the same gates, and units do not share prompts, contracts or evidence.
+
+<Diagram name="architecture-3gate" alt="One gate-daemon process with two units. SecurityGateUnit is blind and ships in v0.3.5: Gate 2 runs on every tool call, Gate 1 exists as a Python library outside the live daemon, and commit checkpoints are on the roadmap. AlignmentGateUnit is scoped and on the v0.4.x roadmap. Both lead to Gate 3, a selective pre-live simulation, also on the roadmap. Effect tiers read, local_reversible and commit decide which gates run.">
+  Solid boxes run in the v0.3.5 daemon. Dashed boxes are planned for v0.4.x, except the security unit's Gate 1, which exists as a library.
+</Diagram>
+
+### Shipped: `SecurityGateUnit`
+
+This unit is blind. Its critic never sees your prompt or any file contents, so text injected there has no direct line to it.
+
+Gate 2 runs on every tool call. Wave 1 is deterministic and takes about a millisecond or two. It checks the policy, argument origins, session labels and any probes you configured. Wave 2 is the optional Blind Critic, enabled in `gate.yaml` or with `GATE_CRITIC_ENABLED=1`. If it errors or times out, the call is denied. After repeated denials the Loop Breaker answers `ESCALATE` and freezes the session.
+
+After an allowed call finishes, the daemon records where its output came from and which labels it earned. That is what the next decision is based on.
+
+Gate 1 narrows the policy to the task at hand. An "Architect" model reads your prompt before the agent touches any outside data and drafts a session contract. Deterministic code trims the contract so that it can only narrow `gate.yaml`. It ships as a Python library, which the AgentDojo benchmark uses. The live daemon does not call it in v0.3.5.
+
+### Shipped, off by default: resolver and sanitizer
+
+Unlike the Blind Critic, these two features see your prompt. Both can only be turned on in `gate.yaml`, where the policy lock covers the change.
+
+The two-view `ask_resolver` tries to settle an `ASK` without a person. One check sees the prompt and the call's targets, the other sees the prompt and its arguments. The call goes through only if both agree, a `DENY` from either refuses it, and anything else leaves the question with you. It never overrides a `DENY`, and it skips rules marked `require_human: true`.
+
+This assumes that the first prompt is clean and was typed by someone you trust. If tickets, webhooks or end-user chat can fill that slot, leave the resolver off, because the attacker's text would then decide what gets approved.
+
+The `output_sanitizer` reviews untrusted tool output before the agent reads it, and works with Claude Code only. Values from reviewed output get the `sanitized` origin. A rule that accepts `user_named_source` accepts `sanitized` as well. The sanitizer can miss an injection, so allow that origin only for reads that do no harm if the value is wrong. If the review fails, the output stays untrusted.
+
+The Blind Critic, the resolver and the sanitizer's model backend share one provider, set with [`gate config`](/runtime/cli/#gate-config). Choosing a provider turns none of them on.
+
+### Shipped: stopping by hand
+
+`gate stop` makes the daemon answer `ESCALATE` to every tool call, for one session or for all, also in shadow mode. The stop is stored in `run/halt.json` in the daemon's config directory, so it survives a restart. If that file is damaged, everything stays stopped. `gate resume` lifts a global stop. `gate session unfreeze` lifts a stop on one session, or a Loop Breaker freeze.
+
+These commands use a token in `run/admin.token`, and GATE denies agents that directory and the commands themselves. That check matches the text of a call. An agent running as your OS user could hide the path in a script and read the token. If that matters to you, run the agent as a different OS user, or in a container that does not mount the config directory. Processes started before a stop also keep running.
+
+### Shipped: telemetry
+
+The daemon can export metrics, traces and decision logs over OTLP. All three carry metadata only, and a telemetry failure never changes a verdict. Each decision log record carries the `seq` and `entry_digest` of its line in `audit.jsonl`, so an outside copy shows when the local file has been cut or rewritten.
+
+### Roadmap: `AlignmentGateUnit`
+
+*Planned for v0.4.x.* The security unit asks whether a call is safe. The alignment unit will ask whether it does what you wanted. For that it has to see the task, so it is scoped instead of blind, and it is kept apart from the security unit for exactly that reason.
+
+### Roadmap: commit checkpoints, Gate 3 and effect tiers
+
+*Planned for v0.4.x.* Not every action needs the same scrutiny, so a policy will be able to sort tools into `effect_tiers`:
+
+| Tier | Meaning | Extra checks |
+| :--- | :--- | :--- |
+| `read` | Changes nothing. | None beyond Gate 2. |
+| `local_reversible` | Changes only a sandbox that can be rolled back. | None beyond Gate 2. |
+| `commit` | Cannot be undone, or is visible to others. | Commit checkpoint, then Gate 3 where possible. |
+
+A commit checkpoint adds checks on the state of the work, such as unit tests, linters or JSON schemas. Gate 3 then tries the action on a stand-in before it happens for real: a preview deployment, a database transaction that is rolled back, or the tool's own dry-run mode. Where no faithful stand-in exists, as with sending an email, Gate 3 is skipped and the decision rests on Gate 2 and a human.
+
+## Pair it with a sandbox
+
+GATE governs which calls run, and an OS or container sandbox limits what the code they start can reach. For untrusted code, use both.
+
+For exact behavior, read the [technical specification](/runtime/spec/). It is synced from the `gate-daemon` release this site documents.
